@@ -1,0 +1,24 @@
+// Engineering AI Hub — Prisma schema entry point.
+// Models are split by domain (docs/DATA_MODEL.md §37). Conventions:
+// UUID primary keys, timestamptz in UTC, PascalCase models, camelCase fields,
+// snake_case tables/columns. Never store credentials in plain text.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipStatus {
+  ACTIVE
+  PENDING
+  REVOKED
+
+  @@map("membership_status")
+}

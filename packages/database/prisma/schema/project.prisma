@@ -1,0 +1,53 @@
+enum ProjectStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+
+  @@map("project_status")
+}
+
+model Project {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  name           String        @db.VarChar(255)
+  slug           String        @db.VarChar(120)
+  description    String?
+  status         ProjectStatus @default(ACTIVE)
+  defaultBranch  String?       @map("default_branch") @db.VarChar(255)
+  settings       Json          @default("{}")
+  createdBy      String?       @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(6)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator      User?           @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  members      ProjectMember[]
+  auditEvents  AuditEvent[]
+
+  @@unique([organizationId, slug])
+  // Target of composite foreign keys that guarantee same-organization integrity.
+  @@unique([organizationId, id])
+  @@map("projects")
+}
+
+/// Access of a user to a project. Composite foreign keys guarantee that the project
+/// belongs to `organizationId` and that the user is a member of that organization.
+model ProjectMember {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  projectId      String           @map("project_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project            Project             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  organizationMember OrganizationMember  @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Restrict)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roles              ProjectMemberRole[]
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}

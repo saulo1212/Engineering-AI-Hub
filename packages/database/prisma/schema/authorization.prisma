@@ -1,0 +1,81 @@
+enum RoleScope {
+  ORGANIZATION
+  PROJECT
+
+  @@map("role_scope")
+}
+
+/// System roles have `organizationId = null`. Custom roles belong to an organization.
+model Role {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String?   @map("organization_id") @db.Uuid
+  name           String    @db.VarChar(120)
+  code           String    @db.VarChar(64)
+  description    String?
+  scope          RoleScope
+  isSystemRole   Boolean   @default(false) @map("is_system_role")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization        Organization?            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  permissions         RolePermission[]
+  organizationMembers OrganizationMemberRole[]
+  projectMembers      ProjectMemberRole[]
+
+  // System-role code uniqueness (organization_id IS NULL) is enforced by a partial
+  // unique index created in the initial migration.
+  @@unique([organizationId, code])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  code        String   @db.VarChar(120)
+  description String?
+  category    String   @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@unique([code])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model OrganizationMemberRole {
+  organizationMemberId String   @map("organization_member_id") @db.Uuid
+  roleId               String   @map("role_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organizationMember OrganizationMember @relation(fields: [organizationMemberId], references: [id], onDelete: Cascade)
+  role               Role               @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([organizationMemberId, roleId])
+  @@index([roleId])
+  @@map("organization_member_roles")
+}
+
+model ProjectMemberRole {
+  projectMemberId String   @map("project_member_id") @db.Uuid
+  roleId          String   @map("role_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  projectMember ProjectMember @relation(fields: [projectMemberId], references: [id], onDelete: Cascade)
+  role          Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([projectMemberId, roleId])
+  @@index([roleId])
+  @@map("project_member_roles")
+}

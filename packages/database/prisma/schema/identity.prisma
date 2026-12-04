@@ -1,0 +1,48 @@
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DELETED
+
+  @@map("user_status")
+}
+
+/// A platform user. E-mail is NOT the definitive corporate identity (see UserIdentity).
+model User {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  name        String     @db.VarChar(255)
+  email       String     @db.VarChar(320)
+  avatarUrl   String?    @map("avatar_url")
+  status      UserStatus @default(ACTIVE)
+  lastLoginAt DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  identities          UserIdentity[]
+  organizationMembers OrganizationMember[]
+  projectMembers      ProjectMember[]
+  createdProjects     Project[]            @relation("ProjectCreatedBy")
+  auditEvents         AuditEvent[]
+
+  @@unique([email])
+  @@map("users")
+}
+
+/// An identity asserted by an OIDC provider (Microsoft Entra ID, Keycloak, ...).
+model UserIdentity {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  provider         String   @db.VarChar(64)
+  issuer           String
+  subject          String   @db.VarChar(255)
+  tenantIdentifier String?  @map("tenant_identifier") @db.VarChar(255)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([issuer, subject])
+  @@index([userId])
+  @@map("user_identities")
+}

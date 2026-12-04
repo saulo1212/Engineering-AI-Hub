@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  "@prisma/engines": true
+  "@scarf/scarf": false
+  esbuild: true
+  msgpackr-extract: false
+  prisma: true
+
+# Security patch: prisma 7.10.1 pins effect@3.20.0 (GHSA-7589-6fvf-x4pw, ReDoS).
+# Same-major patched release; remove once prisma ships a fixed pin.
+overrides:
+  "@prisma/config>effect": 3.22.6

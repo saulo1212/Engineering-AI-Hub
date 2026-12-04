@@ -1,0 +1,1618 @@
+# Engineering AI Hub — Implementation Status
+
+## 1. Document Information
+
+| Property | Value |
+|---|---|
+| Project | Engineering AI Hub |
+| Document | Implementation Status |
+| Version | 1.1.0 |
+| Project Status | In Progress |
+| Current Phase | Phase 01 — Foundation and UI |
+| Current Sprint | Sprint 01 — In Progress |
+| Last Updated | 2026-12-04 |
+| Development Agent | Claude Code |
+| Architecture | Modular Monolith |
+| Repository Strategy | Monorepo |
+| Overall Progress | Phase 01: 91% (134/147 tarefas aplicáveis validadas) |
+
+Este documento representa o estado persistente da implementação do Engineering AI Hub.
+
+Deverá ser atualizado pelo Claude Code ao final de cada tarefa, sessão de desenvolvimento ou alteração relevante.
+
+Não registrar funcionalidades como concluídas sem evidências de implementação e validação.
+
+---
+
+## 2. Project Context
+
+O Engineering AI Hub é uma plataforma corporativa interna de inteligência artificial aplicada à engenharia de software.
+
+A plataforma será composta por cinco agentes especializados:
+
+- Project Knowledge Agent.
+- Onboarding Agent.
+- Planning Agent.
+- Impact Analyzer.
+- DevOps Agent.
+
+O projeto utilizará:
+
+- Large Language Models.
+- Retrieval-Augmented Generation.
+- Model Context Protocol.
+- Agentic AI.
+- Context Engineering.
+- Static Code Analysis.
+- Corporate Integrations.
+- Human-in-the-loop.
+- Security and Governance.
+
+A implementação deverá seguir os requisitos definidos no `PROJECT_SPEC.md`.
+
+---
+
+## 3. Status Definitions
+
+Utilizar os seguintes status para representar tarefas, fases e funcionalidades.
+
+| Status | Description |
+|---|---|
+| NOT_STARTED | Implementação não iniciada |
+| IN_PROGRESS | Implementação em andamento |
+| IMPLEMENTED | Código implementado, aguardando validação |
+| IN_REVIEW | Aguardando revisão |
+| VALIDATED | Implementação validada |
+| COMPLETED | Implementação concluída e critérios de aceite atendidos |
+| BLOCKED | Implementação bloqueada |
+| DEFERRED | Implementação adiada |
+| CANCELLED | Implementação cancelada |
+
+Não confundir código implementado com funcionalidade concluída.
+
+---
+
+## 4. Executive Summary
+
+### Current Situation
+
+A Fase 01 está **IN_PROGRESS**. A fundação do monorepo, do frontend, da API, do worker, do modelo de dados e da autenticação de desenvolvimento está implementada, e lint, typecheck, testes unitários/HTTP, E2E (API mockada) e build de produção foram executados com sucesso em 2026-12-04.
+
+Desde a Session 002, Docker está disponível (BLK-001 resolvido): PostgreSQL 17 + pgvector 0.8.7 e Redis 8.4.8 sobem via Docker Compose, a migration inicial e o seed foram aplicados, e o fluxo ponta a ponta (login, isolamento, auditoria append-only, job API → Redis → worker) foi validado contra infraestrutura real, primeiro manualmente e depois pela suíte automatizada `pnpm test:integration` (31 testes; P01-125, P01-111, P01-112). A estratégia da suíte foi aprovada (ADR-0022).
+
+### Current Objective
+
+Concluir a Fase 01: validar a infraestrutura local, implementar a fundação OIDC, revisar segurança e gerar o relatório de conclusão da fase.
+
+### Current Blockers
+
+- **BLK-002**: decisão pendente sobre o object storage (a imagem MinIO não está mais publicada no Docker Hub).
+
+### Next Action
+
+Revisão de segurança (P01-144); componentes input/dialog/notificações (P01-030, 032, 038); decisão sobre BLK-002.
+
+---
+
+## 5. Overall Roadmap Progress
+
+| Phase | Description | Status | Progress |
+|---|---|---|---|
+| 01 | Foundation and UI | IN_PROGRESS | 91% (134/147 tarefas aplicáveis validadas) |
+| 02 | Integration Engine | NOT_STARTED | 0% |
+| 03 | Knowledge Engine | NOT_STARTED | 0% |
+| 04 | Project Knowledge Agent | NOT_STARTED | 0% |
+| 05 | Onboarding Agent | NOT_STARTED | 0% |
+| 06 | Planning Agent | NOT_STARTED | 0% |
+| 07 | Impact Analyzer | NOT_STARTED | 0% |
+| 08 | DevOps Agent | NOT_STARTED | 0% |
+| 09 | Multi-Agent Orchestration | NOT_STARTED | 0% |
+| 10 | Production Readiness | NOT_STARTED | 0% |
+
+### Milestones
+
+| Milestone | Required Phases | Status |
+|---|---|---|
+| Technical Foundation | 01 | IN_PROGRESS |
+| Corporate Connectivity | 01–02 | NOT_STARTED |
+| Knowledge Infrastructure | 01–03 | NOT_STARTED |
+| First Functional MVP | 01–04 | NOT_STARTED |
+| Engineering Productivity | 01–07 | NOT_STARTED |
+| Operational Intelligence | 01–08 | NOT_STARTED |
+| Complete AI Platform | 01–09 | NOT_STARTED |
+| Production Readiness | 01–10 | NOT_STARTED |
+
+O progresso da Fase 01 é a razão entre as tarefas validadas (`[x]`) e as tarefas aplicáveis da seção 7. P01-121 foi cancelada (ADR-0017).
+
+---
+
+## 6. Current Phase
+
+### Phase 01 — Foundation and UI
+
+| Property | Value |
+|---|---|
+| Status | IN_PROGRESS |
+| Progress | 91% — 134 validadas, 1 bloqueada, 12 não iniciadas, 1 cancelada |
+| Started At | 2026-12-04 |
+| Completed At | Not completed |
+| Estimated Duration | 2 weeks — Initial estimate |
+| Approval Status | Pending |
+
+### Phase Objective
+
+Construir a fundação técnica e visual necessária para a evolução da plataforma.
+
+### Phase Restrictions
+
+- Não implementar integrações corporativas reais.
+- Não implementar agentes completos.
+- Não implementar RAG completo.
+- Não implementar workflows multiagente.
+- Não conectar ambientes corporativos.
+- Não utilizar dados reais de pacientes.
+- Não avançar para a Fase 02 sem autorização.
+
+Mocks, fixtures e contratos iniciais poderão ser utilizados quando necessários, desde que identificados como demonstração.
+
+---
+
+## 7. Phase 01 — Task Checklist
+
+Legenda: `[x]` implementado **e** validado (evidência na seção 22). `[ ]` com anotação: IMPLEMENTED (aguardando validação), BLOCKED, NOT_STARTED, DEFERRED ou CANCELLED.
+
+### 7.1. Repository and Monorepo
+
+- [x] P01-001 — Initialize repository structure.
+- [x] P01-002 — Configure pnpm workspaces.
+- [x] P01-003 — Configure Turborepo.
+- [x] P01-004 — Configure TypeScript (`packages/config/tsconfig/*`).
+- [x] P01-005 — Configure Biome.
+- [x] P01-006 — Configure shared packages (`config`, `contracts`, `database`).
+- [x] P01-007 — Configure environment variables (validação Zod em `packages/config/src/env`).
+- [x] P01-008 — Create `.env.example`.
+- [x] P01-009 — Configure `.gitignore`.
+- [x] P01-010 — Configure root development scripts.
+
+### 7.2. Frontend Foundation
+
+- [x] P01-011 — Initialize Next.js (16.5).
+- [x] P01-012 — Configure App Router.
+- [x] P01-013 — Configure Tailwind CSS (4.3).
+- [x] P01-014 — Configure shadcn/ui (`components.json`, componentes Radix em `apps/web/src/components/ui`).
+- [x] P01-015 — Configure Lucide React.
+- [x] P01-016 — Configure typography (Geist).
+- [x] P01-017 — Configure dark theme.
+- [x] P01-018 — Configure design tokens (`apps/web/src/app/globals.css`, `@theme`).
+- [x] P01-019 — Configure TanStack Query.
+- [x] P01-020 — Configure Zustand.
+- [x] P01-021 — Configure React Hook Form.
+- [x] P01-022 — Configure Zod.
+- [x] P01-023 — Configure application providers.
+- [x] P01-024 — Implement error boundaries (`global-error.tsx`, `(platform)/error.tsx`).
+- [x] P01-025 — Implement loading states.
+
+### 7.3. Design System
+
+- [x] P01-026 — Implement color palette (inclui cores por agente).
+- [x] P01-027 — Implement typography system.
+- [x] P01-028 — Implement spacing tokens (escala Tailwind + `--radius-card`/`--radius-control`).
+- [x] P01-029 — Implement buttons.
+- [ ] P01-030 — Implement inputs — NOT_STARTED como componente compartilhado (há campos específicos no composer e no login).
+- [x] P01-031 — Implement cards.
+- [ ] P01-032 — Implement dialogs — NOT_STARTED.
+- [x] P01-033 — Implement dropdown menus.
+- [x] P01-034 — Implement badges.
+- [x] P01-035 — Implement tooltips.
+- [x] P01-036 — Implement skeletons.
+- [x] P01-037 — Implement empty states.
+- [ ] P01-038 — Implement notification components — NOT_STARTED (o botão de notificações é exibido como indisponível).
+
+### 7.4. Dashboard and Application Layout
+
+- [x] P01-039 — Analyze official visual reference.
+- [x] P01-040 — Implement application shell.
+- [x] P01-041 — Implement sidebar (com drawer mobile).
+- [x] P01-042 — Implement header.
+- [x] P01-043 — Implement project selector.
+- [x] P01-044 — Implement user profile menu (com logout).
+- [x] P01-045 — Implement dashboard.
+- [x] P01-046 — Implement responsive layout (E2E em viewport desktop 1672×941 e mobile Pixel 7).
+- [x] P01-047 — Implement navigation.
+- [x] P01-048 — Validate visual consistency (screenshots do E2E comparados com a referência).
+
+### 7.5. Agent Interface
+
+- [x] P01-049 — Implement Project Knowledge Agent card.
+- [x] P01-050 — Implement Onboarding Agent card.
+- [x] P01-051 — Implement Planning Agent card.
+- [x] P01-052 — Implement Impact Analyzer card.
+- [x] P01-053 — Implement DevOps Agent card.
+- [x] P01-054 — Implement agent selection.
+- [x] P01-055 — Implement agent information (`/agents`, `/agents/[agentId]`).
+- [x] P01-056 — Implement agent availability states (`PLANNED`, `DEMO`, `AVAILABLE`).
+
+### 7.6. Chat Interface
+
+- [x] P01-057 — Implement conversation layout.
+- [x] P01-058 — Implement message composer (RHF + Zod, Ctrl/⌘+Enter).
+- [x] P01-059 — Implement user message component.
+- [x] P01-060 — Implement assistant message component.
+- [x] P01-061 — Implement Markdown rendering (sem HTML bruto; links `javascript:` neutralizados).
+- [x] P01-062 — Implement code block rendering (highlight + copiar).
+- [x] P01-063 — Implement citation components.
+- [x] P01-064 — Implement Mermaid rendering (`securityLevel: 'strict'`, carregamento sob demanda).
+- [x] P01-065 — Implement execution indicators (eventos `tool.status`).
+- [ ] P01-066 — Implement conversation history interface — DEFERRED para a Fase 04 (exige persistência de conversas; as rotas exibem "planejado").
+- [x] P01-067 — Implement demonstration mode (ADR-0021).
+
+### 7.7. Integration Interface
+
+- [x] P01-068 — Implement integrations page.
+- [x] P01-069 — Implement integration cards.
+- [x] P01-070 — Implement connection status indicators.
+- [ ] P01-071 — Implement integration configuration interface — NOT_STARTED (o botão "Configurar" aparece indisponível, indicando a fase; formulários na Fase 02).
+- [ ] P01-072 — Implement integration details — NOT_STARTED (o catálogo exibe só descrição e categoria).
+- [x] P01-073 — Include OpenObserve.
+- [x] P01-074 — Identify simulated integrations (`SIMULATED`, nunca `CONNECTED`).
+
+### 7.8. Backend Foundation
+
+- [x] P01-075 — Initialize NestJS (12.6, ESM).
+- [x] P01-076 — Configure application modules.
+- [x] P01-077 — Configure environment validation (fail fast).
+- [x] P01-078 — Configure Swagger (`/api/docs`, schemas gerados de Zod).
+- [x] P01-079 — Configure Pino (com redaction).
+- [x] P01-080 — Configure global validation (`ZodValidationPipe`).
+- [x] P01-081 — Configure exception handling (`AllExceptionsFilter`, envelope padronizado).
+- [x] P01-082 — Configure correlation IDs (`x-correlation-id`).
+- [x] P01-083 — Configure health endpoints (`/health/live`, `/health/ready`).
+- [x] P01-084 — Configure API versioning (`/api/v1`).
+- [x] P01-085 — Configure shared contracts (`@eah/contracts`).
+
+### 7.9. Database Foundation
+
+- [x] P01-086 — Configure PostgreSQL (`docker-compose.yml`, pgvector 0.8.7/pg17; container saudável).
+- [x] P01-087 — Configure Prisma (7.10.1; `prisma validate` e `prisma generate` OK).
+- [x] P01-088 — Enable pgvector extension (`vector` 0.8.7 ativa no banco).
+- [x] P01-089 — Create initial database schema (multi-arquivo; `prisma validate` OK).
+- [x] P01-090 — Create initial migrations (`20261204000000_init_identity_organization_rbac` aplicada com `pnpm db:deploy`).
+- [x] P01-091 — Create development seed (sintético; idempotência verificada: contagens idênticas após segunda execução).
+- [x] P01-092 — Implement organization model.
+- [x] P01-093 — Implement user model.
+- [x] P01-094 — Implement project model.
+- [x] P01-095 — Implement membership model (FKs compostas garantem a mesma organização).
+- [x] P01-096 — Validate database connectivity (`/health/ready` com `database: ok`).
+
+### 7.10. Authentication and Authorization
+
+- [x] P01-097 — Define authentication architecture (ADR-0018).
+- [x] P01-098 — Implement OIDC integration foundation (Authorization Code + PKCE com openid-client, assinatura do ID token verificada com jose, Keycloak local, login somente com vínculo prévio `issuer + subject` — ADR-0023).
+- [x] P01-099 — Implement authentication guards (global, secure by default).
+- [x] P01-100 — Implement RBAC foundation.
+- [x] P01-101 — Implement project authorization (ADR-0015).
+- [x] P01-102 — Implement protected routes (API: guard; web: `proxy.ts` + redirecionamento em 401).
+- [x] P01-103 — Implement secure session handling (token opaco, hash no Redis, rotação, cookie HttpOnly).
+- [x] P01-104 — Validate unauthorized access (testes HTTP: 401, 403, 404, CSRF).
+- [x] P01-105 — Validate project isolation (testes HTTP e unitários com repositórios em memória).
+
+Utilizar um provedor local ou sandbox autorizado para desenvolvimento quando o provedor corporativo ainda não estiver disponível.
+
+### 7.11. Worker and Queue Foundation
+
+- [x] P01-106 — Initialize worker application.
+- [x] P01-107 — Configure Redis (`/health/ready` com `redis: ok`; sessões no Redis).
+- [x] P01-108 — Configure BullMQ (fila `system`; worker conectado ao Redis real).
+- [x] P01-109 — Configure job contracts.
+- [x] P01-110 — Implement sample background job (`demo.echo`; fluxo API → fila → worker → resultado validado, correlation ID propagado, leitura por outro usuário retorna 404).
+- [x] P01-111 — Configure retry foundation (3 tentativas com backoff exponencial de 1 s → 2 s, validados em Redis real; payload inválido e job desconhecido falham sem retry).
+- [x] P01-112 — Configure graceful shutdown (`apps/worker/src/shutdown.ts`: aguarda o job ativo, para de consumir, fecha o Redis e sai com 0; timeout e erro saem com 1. A entrega real de SIGTERM só pode ser validada em Linux — ver ISSUE-005).
+
+### 7.12. Local Infrastructure
+
+- [x] P01-113 — Create Docker Compose.
+- [x] P01-114 — Configure PostgreSQL container (porta ligada a 127.0.0.1).
+- [x] P01-115 — Configure Redis container (AOF, `noeviction`).
+- [ ] P01-116 — Configure MinIO — BLOCKED (BLK-002).
+- [x] P01-117 — Configure persistent volumes (`postgres-data`, `redis-data`).
+- [x] P01-118 — Configure container health checks (ambos `healthy`).
+- [x] P01-119 — Validate local environment startup (critérios da seção 31 verificados manualmente).
+
+### 7.13. Testing Foundation
+
+- [x] P01-120 — Configure Vitest (todos os workspaces com testes).
+- [ ] P01-121 — Configure Jest — CANCELLED (ADR-0017: Vitest também no backend).
+- [x] P01-122 — Configure Playwright.
+- [x] P01-123 — Implement frontend smoke tests.
+- [x] P01-124 — Implement backend smoke tests.
+- [x] P01-125 — Implement database integration tests (`pnpm test:integration`: 25 testes na API e 3 no worker; ADR-0022 ACCEPTED).
+- [x] P01-126 — Implement authorization tests.
+- [x] P01-127 — Implement dashboard E2E tests (API mockada na rede do navegador).
+
+### 7.14. Documentation
+
+- [x] P01-128 — Validate `PROJECT_SPEC.md`.
+- [x] P01-129 — Validate `CLAUDE.md`.
+- [ ] P01-130 — Validate `AGENTS.md` — NOT_STARTED (revisão de consistência pendente).
+- [ ] P01-131 — Validate `docs/ARCHITECTURE.md` — NOT_STARTED (revisão de consistência com o código pendente).
+- [x] P01-132 — Validate `docs/SECURITY.md`.
+- [x] P01-133 — Validate `docs/ROADMAP.md`.
+- [x] P01-134 — Create or update `README.md`.
+- [x] P01-135 — Create initial ADRs (`docs/adr/`).
+- [x] P01-136 — Document local environment setup (README).
+- [x] P01-137 — Update implementation status.
+
+### 7.15. Final Validation
+
+- [x] P01-138 — Execute lint.
+- [x] P01-139 — Execute typecheck.
+- [x] P01-140 — Execute unit tests.
+- [x] P01-141 — Execute integration tests (testes HTTP com adaptadores em memória + `pnpm test:integration` com PostgreSQL/Redis/Keycloak reais: 40/40).
+- [x] P01-142 — Execute E2E tests (API mockada).
+- [x] P01-143 — Execute production build.
+- [ ] P01-144 — Execute security review — NOT_STARTED (`pnpm audit` executado; revisão formal pendente).
+- [x] P01-145 — Execute visual review (screenshots desktop/mobile comparados com `docs/assets/interface-reference.png`).
+- [ ] P01-146 — Validate phase acceptance criteria — NOT_STARTED.
+- [ ] P01-147 — Generate phase completion report — NOT_STARTED.
+- [ ] P01-148 — Request approval for Phase 02 — NOT_STARTED.
+
+---
+
+## 8. Application Status
+
+| Application | Technology | Status | Validation |
+|---|---|---|---|
+| apps/web | Next.js 16.5 | IMPLEMENTED | typecheck, 14 testes, build, 12 E2E (API mockada) |
+| apps/api | NestJS 12.6 | IMPLEMENTED | typecheck, 40 testes (unitários + HTTP com adaptadores em memória), build; smoke sem banco (live 200, ready 503) |
+| apps/worker | Node.js / BullMQ 6 | IMPLEMENTED | typecheck, 6 testes, build; sem execução contra Redis |
+
+---
+
+## 9. Shared Packages Status
+
+| Package | Responsibility | Status |
+|---|---|---|
+| packages/ui | Shared UI components | DEFERRED — um único consumidor; componentes em `apps/web/src/components/ui` (ADR-0002) |
+| packages/database | Prisma and database access | IMPLEMENTED — migration/seed não aplicados (BLK-001) |
+| packages/contracts | Shared contracts | VALIDATED — 12 testes |
+| packages/config | Shared configuration | VALIDATED — 6 testes |
+| packages/ai-core | AI abstractions | NOT_STARTED (Fase 04) |
+| packages/agents | Functional agents | NOT_STARTED (Fases 04–08) |
+| packages/connectors | Corporate integrations | NOT_STARTED (Fase 02) |
+| packages/knowledge-engine | RAG and indexing | NOT_STARTED (Fase 03) |
+| packages/mcp-client | MCP integration | NOT_STARTED |
+| packages/observability | Telemetry | NOT_STARTED |
+| packages/security | Security controls | NOT_STARTED — controles atuais vivem em `apps/api` |
+
+Criar pacotes conforme a necessidade da fase atual.
+
+Não criar implementações vazias apenas para marcar tarefas como concluídas.
+
+---
+
+## 10. Functional Agents Status
+
+| Agent | Required Phase | Status |
+|---|---|---|
+| Project Knowledge Agent | 04 | NOT_STARTED (somente card e chat de demonstração roteirizado) |
+| Onboarding Agent | 05 | NOT_STARTED (somente card) |
+| Planning Agent | 06 | NOT_STARTED (somente card) |
+| Impact Analyzer | 07 | NOT_STARTED (somente card) |
+| DevOps Agent | 08 | NOT_STARTED (somente card) |
+
+Nenhuma chamada a LLM existe no código. O chat de demonstração é um roteiro estático rotulado como simulado.
+
+### Agent Capability Matrix
+
+| Capability | Status |
+|---|---|
+| Agent Registry | NOT_STARTED (há apenas o catálogo estático `AGENT_CATALOG`) |
+| Agent Executor | NOT_STARTED |
+| Prompt Registry | NOT_STARTED |
+| Tool Registry | NOT_STARTED |
+| LLM Router | NOT_STARTED |
+| Context Builder | NOT_STARTED |
+| Citation Builder | NOT_STARTED (contrato de citação SSE definido) |
+| Response Validator | NOT_STARTED |
+| Execution Budget Manager | NOT_STARTED |
+| Human Approval Manager | NOT_STARTED |
+| Agent Supervisor | NOT_STARTED |
+| Workflow Checkpoints | NOT_STARTED |
+| Agent Evaluations | NOT_STARTED |
+
+---
+
+## 11. Corporate Integrations Status
+
+| Integration | Authentication | Connection | Synchronization | Production Approved |
+|---|---|---|---|---|
+| GitHub | Pending | NOT_STARTED | NOT_STARTED | No |
+| GitLab | Pending | NOT_STARTED | NOT_STARTED | No |
+| Azure DevOps | Pending | NOT_STARTED | NOT_STARTED | No |
+| Jira | Pending | NOT_STARTED | NOT_STARTED | No |
+| Confluence | Pending | NOT_STARTED | NOT_STARTED | No |
+| Kubernetes | Pending | NOT_STARTED | Not applicable | No |
+| Jenkins | Pending | NOT_STARTED | Not applicable | No |
+| OpenObserve | Pending | NOT_STARTED | Not applicable | No |
+| Microsoft Teams | Pending | NOT_STARTED | Pending | No |
+| Slack | Pending | NOT_STARTED | Pending | No |
+
+A interface lista 8 provedores do catálogo (`INTEGRATION_CATALOG`). Em modo demonstração alguns aparecem como `SIMULATED`, o que **não** representa conexão. Nenhuma credencial ou chamada externa existe.
+
+### Integration Rules
+
+Uma integração somente poderá ser considerada conectada quando:
+
+- A autenticação tiver sido validada.
+- As permissões tiverem sido verificadas.
+- Uma operação autorizada tiver sido executada.
+- Os resultados tiverem sido validados.
+- Os testes relevantes tiverem sido executados.
+
+Interfaces simuladas não representam integrações reais.
+
+---
+
+## 12. Knowledge Engine Status
+
+Nenhum componente implementado (Fase 03). Em modo demonstração, `GET /api/v1/projects/:projectId/knowledge/summary` devolve números fictícios rotulados com `mode: "demo"`; em modo live, devolve zeros.
+
+| Component | Status |
+|---|---|
+| Source Registry | NOT_STARTED |
+| Repository Ingestion | NOT_STARTED |
+| Document Ingestion | NOT_STARTED |
+| Content Classification | NOT_STARTED |
+| Secret Detection | NOT_STARTED |
+| Data Sanitization | NOT_STARTED |
+| Structural Parsing | NOT_STARTED |
+| Chunking | NOT_STARTED |
+| Metadata Extraction | NOT_STARTED |
+| Embedding Generation | NOT_STARTED |
+| Vector Storage | NOT_STARTED (extensão `vector` habilitada na migration inicial, não aplicada) |
+| Full-Text Search | NOT_STARTED |
+| Hybrid Retrieval | NOT_STARTED |
+| Reranking | NOT_STARTED |
+| Citation Generation | NOT_STARTED |
+| Incremental Indexing | NOT_STARTED |
+| Permission Synchronization | NOT_STARTED |
+| Revoked Content Removal | NOT_STARTED |
+
+---
+
+## 13. MCP Implementation Status
+
+Nenhum componente implementado.
+
+| Component | Status |
+|---|---|
+| MCP Registry | NOT_STARTED |
+| MCP Client Manager | NOT_STARTED |
+| Streamable HTTP Transport | NOT_STARTED |
+| Local stdio Transport | NOT_STARTED |
+| Tool Discovery | NOT_STARTED |
+| Tool Registry | NOT_STARTED |
+| Tool Allowlist | NOT_STARTED |
+| Permission Validator | NOT_STARTED |
+| Input Validation | NOT_STARTED |
+| Output Validation | NOT_STARTED |
+| Result Sanitization | NOT_STARTED |
+| Execution Limits | NOT_STARTED |
+| Audit Logging | NOT_STARTED |
+| Human Approval | NOT_STARTED |
+
+---
+
+## 14. LLM Provider Status
+
+| Provider | Adapter | Validated | Corporate Approved |
+|---|---|---|---|
+| OpenAI | NOT_STARTED | No | Pending |
+| Azure OpenAI | NOT_STARTED | No | Pending |
+| Anthropic | NOT_STARTED | No | Pending |
+| Google Gemini | NOT_STARTED | No | Pending |
+| Local Models | NOT_STARTED | No | Pending |
+
+### LLM Infrastructure
+
+- [ ] Provider abstraction.
+- [ ] Model configuration.
+- [ ] Streaming (o transporte SSE e os contratos de eventos já existem; ainda não há provedor).
+- [ ] Tool Calling.
+- [ ] Structured Outputs.
+- [ ] Token tracking.
+- [ ] Cost calculation.
+- [ ] Model routing.
+- [ ] Approved fallback.
+- [ ] Execution cancellation.
+- [ ] Budget enforcement.
+
+---
+
+## 15. Database Status
+
+### Database Configuration
+
+| Component | Status |
+|---|---|
+| PostgreSQL | VALIDATED (compose `pgvector/pgvector:0.8.7-pg17-trixie`, PostgreSQL 17.12) |
+| Prisma | VALIDATED (7.10.1, `prisma validate` e `prisma generate`) |
+| pgvector | VALIDATED (`vector` 0.8.7) |
+| Migrations | VALIDATED — aplicada com `prisma migrate deploy` |
+| Development seed | VALIDATED — executado duas vezes, sem duplicações |
+| Database integration tests | VALIDATED — `apps/api/test/integration` (banco `_test` dedicado, não destrutivo; ADR-0022 ACCEPTED) |
+| Project isolation | VALIDATED — repositórios em memória (testes) e banco real (FK composta rejeita vínculo entre organizações; API retorna 404 para projeto de outra organização) |
+| Backup strategy | NOT_STARTED |
+
+### Migration History
+
+| Migration | Description | Status | Date |
+|---|---|---|---|
+| `20261204000000_init_identity_organization_rbac` | Extensão `vector`; enums; `users`, `organizations`, `organization_members`, `projects`, `project_members`, `permissions`, `roles`, `role_permissions`, `role_assignments`, `audit_events`; índice único parcial `roles_system_code_key`; trigger append-only em `audit_events` | APPLIED (local, `prisma migrate deploy`) | 2026-12-04 |
+
+### Schema Changes
+
+- Schema multi-arquivo em `packages/database/prisma/schema/` (`base`, `identity`, `organization`, `project`, `authorization`, `audit`).
+- Chaves UUID v7, `timestamptz`, nomes `snake_case`.
+- Desvios de `AuditEvent` documentados em `docs/DATA_MODEL.md` §28.1.
+
+Registrar cada migration criada, executada ou revertida.
+
+---
+
+## 16. Infrastructure Status
+
+| Component | Status |
+|---|---|
+| Docker | VALIDATED — Docker 29.10.1 |
+| Docker Compose | VALIDATED |
+| PostgreSQL container | VALIDATED (healthy) |
+| Redis container | VALIDATED (`redis:8.4.8`, healthy) |
+| MinIO | BLOCKED (BLK-002) |
+| Kubernetes manifests | NOT_STARTED (Fase 10) |
+| Helm charts | NOT_STARTED (Fase 10) |
+| CI/CD pipelines | NOT_STARTED — decisão pendente: GitHub Actions ou Azure DevOps |
+| OpenTelemetry | NOT_STARTED |
+| OpenObserve | NOT_STARTED |
+| Langfuse | NOT_STARTED |
+| Secret Manager | NOT_STARTED |
+
+---
+
+## 17. Environment Status
+
+| Environment | Availability | Validation |
+|---|---|---|
+| Local | Parcial — aplicações executam; PostgreSQL/Redis indisponíveis | Smoke da API sem banco; E2E web com API mockada |
+| Test | Testes em memória (sem infraestrutura) | 78 testes + 12 E2E aprovados |
+| Sandbox | Pending | Not validated |
+| Development | Pending | Not validated |
+| Staging | Pending | Not validated |
+| Production | Pending | Not validated |
+
+Nenhum ambiente corporativo deverá ser conectado sem autorização explícita.
+
+---
+
+## 18. Security Implementation Status
+
+| Control | Status |
+|---|---|
+| OIDC | VALIDATED (ADR-0023) — Authorization Code + PKCE, state/nonce, assinatura/issuer/audience/expiração do ID token, transação de uso único, rotação de sessão, vínculo prévio obrigatório; testado contra Keycloak 26.8.2 e pelo proxy do Next.js. Logout no IdP pendente (TD-010) |
+| RBAC | IMPLEMENTED — catálogo de permissões/roles; testes unitários |
+| Resource Authorization | IMPLEMENTED — `ProjectPermissionGuard`; 404/403; negações auditadas |
+| Organization Isolation | IMPLEMENTED — testado com repositórios em memória |
+| Project Isolation | IMPLEMENTED — testado; reforçado por FKs compostas |
+| Secure Session Management | IMPLEMENTED — token opaco de 256 bits, SHA-256 no Redis, rotação no login, revogação, cookie HttpOnly/SameSite=Lax/Secure em produção |
+| Credential Management | NOT_STARTED (Fase 02) |
+| Secret Detection | NOT_STARTED (Fase 03) |
+| Sensitive Data Redaction | PARTIAL — redaction nos logs Pino: cookies, authorization e campos sensíveis na API (`LOG_REDACT_PATHS`); payloads de jobs, senhas e tokens no worker |
+| Prompt Injection Mitigation | NOT_STARTED (Fase 04) |
+| MCP Tool Allowlist | NOT_STARTED |
+| Human Approval | NOT_STARTED |
+| Audit Logging | IMPLEMENTED — login, logout e negações; tabela append-only (trigger). Sink fail-open: TODO P01-144 |
+| Rate Limiting | IMPLEMENTED — 120/min global; 10/min login; 20/min chat demo |
+| Token Budgets | NOT_STARTED |
+| Cost Budgets | NOT_STARTED |
+| SSRF Protection | NOT_STARTED (Fase 02) |
+| Data Retention | NOT_STARTED |
+| Emergency Kill Switch | NOT_STARTED |
+| Security Tests | PARTIAL — testes de 401/403/404, CSRF por Origin, isolamento, headers, XSS no Markdown, `pnpm audit` |
+
+Controles adicionais implementados: Helmet; validação de `Origin` em métodos não seguros (CSRF); limite de 100 kB no body JSON; `x-powered-by` desabilitado; headers de segurança no Next.js; Markdown sem HTML bruto; Mermaid em modo `strict`; proteção contra open redirect no login (`safeNextPath`); portas do compose ligadas a `127.0.0.1`; `DEMO_MODE` e `AUTH_MODE=dev` proibidos em produção; mensagens de erro de ambiente sem valores.
+
+Todos os controles deverão respeitar `docs/SECURITY.md`.
+
+---
+
+## 19. Observability Status
+
+| Component | Status |
+|---|---|
+| Structured Logging | IMPLEMENTED (Pino na API e no worker) |
+| Correlation IDs | IMPLEMENTED (`x-correlation-id`; propagado aos jobs; exibido nos erros da UI) |
+| Distributed Tracing | NOT_STARTED |
+| Application Metrics | NOT_STARTED |
+| Queue Metrics | NOT_STARTED |
+| Integration Monitoring | NOT_STARTED |
+| Agent Execution Tracking | NOT_STARTED |
+| Tool Execution Tracking | NOT_STARTED |
+| Token Tracking | NOT_STARTED |
+| Cost Tracking | NOT_STARTED |
+| RAG Evaluations | NOT_STARTED |
+| OpenObserve Integration | NOT_STARTED |
+| Langfuse Integration | NOT_STARTED |
+
+---
+
+## 20. API Implementation Status
+
+| Module | Implementation | Tests | Documentation |
+|---|---|---|---|
+| Auth | IMPLEMENTED (dev login, logout, sessões) | Unit + HTTP | Swagger, ADR-0018 |
+| Users | IMPLEMENTED (`GET /me`) | HTTP | Swagger |
+| Organizations | IMPLEMENTED (leitura) | HTTP | Swagger |
+| Projects | IMPLEMENTED (lista e detalhe) | HTTP | Swagger |
+| Permissions | IMPLEMENTED (cálculo de permissões efetivas) | Unit + HTTP | ADR-0015 |
+| Agents | IMPLEMENTED (catálogo) | HTTP | Swagger |
+| Conversations | NOT_STARTED (somente chat demo SSE) | HTTP (SSE demo) | Swagger |
+| Integrations | IMPLEMENTED (catálogo por projeto) | HTTP | Swagger |
+| Repositories | NOT_STARTED | — | — |
+| Knowledge | IMPLEMENTED (resumo demo/live) | HTTP | Swagger |
+| Executions | NOT_STARTED | — | — |
+| Approvals | NOT_STARTED | — | — |
+| Usage | NOT_STARTED | — | — |
+| Audit | IMPLEMENTED (gravação; sem endpoint de consulta) | HTTP (sink em memória) | DATA_MODEL §28.1 |
+| Health | IMPLEMENTED | HTTP + smoke | README |
+
+---
+
+## 21. Frontend Implementation Status
+
+| Screen | Implementation | Tests | Visual Review |
+|---|---|---|---|
+| Login | IMPLEMENTED (login de desenvolvimento) | E2E (redirecionamento) | Pending |
+| Dashboard | IMPLEMENTED | Unit + E2E | Done (desktop e mobile) |
+| Agents | IMPLEMENTED | Unit (AgentCard) | Pending |
+| Conversations | PLACEHOLDER ("planejado", Fase 04) | — | — |
+| Projects | IMPLEMENTED | — | Pending |
+| Integrations | IMPLEMENTED (catálogo) | Unit + E2E | Pending |
+| Knowledge | PLACEHOLDER (Fase 03) | — | — |
+| History | PLACEHOLDER (Fase 04) | — | — |
+| Administration | PLACEHOLDER | — | — |
+| Settings | PLACEHOLDER | — | — |
+
+As páginas PLACEHOLDER usam o componente `PlannedFeature`, que indica explicitamente a fase prevista.
+
+### Visual Reference
+
+`docs/assets/interface-reference.png`
+
+### Visual Acceptance
+
+- [x] Layout matches reference.
+- [x] Dark theme implemented.
+- [x] Typography consistent.
+- [x] Agent colors consistent.
+- [x] Sidebar implemented.
+- [x] Dashboard implemented.
+- [x] Chat interface implemented.
+- [x] Integration panel implemented.
+- [x] Responsive behavior validated (E2E desktop e mobile).
+- [ ] Accessibility validated — PARTIAL: regras a11y do Biome aprovadas, roles/labels usados nos testes; auditoria WCAG AA (contraste, leitor de tela) pendente.
+
+Diferenças intencionais em relação à referência: o banner de modo demonstração; os selos "Demonstração"/"Simulada" em vez de "Conectado"; os ícones genéricos de integrações (sem logotipos de terceiros); as ações indisponíveis com indicação da fase.
+
+---
+
+## 22. Testing and Validation Status
+
+### Latest Validation Results
+
+| Validation | Command | Result | Last Execution |
+|---|---|---|---|
+| Lint | `pnpm lint` | PASSED (exit 0; 207 arquivos) | 2026-12-04 |
+| Typecheck | `pnpm typecheck` | PASSED (exit 0; 9/9 tasks) | 2026-12-04 |
+| Unit + HTTP Tests | `pnpm test` | PASSED (exit 0; 78/78) | 2026-12-04 |
+| Integration Tests (PostgreSQL/Redis/Keycloak) | `pnpm test:integration` | PASSED (exit 0; 40/40: API 34, worker 6) | 2026-12-04 |
+| E2E Tests | `pnpm --filter @eah/web test:e2e` | PASSED (12/12, 3 execuções consecutivas estáveis) | 2026-12-04 |
+| Build | `pnpm build` | PASSED (exit 0; 6/6 tasks) | 2026-12-04 |
+| Dependency Audit | `pnpm audit` | PASSED — "No known vulnerabilities found" (após override, ver seção 25) | 2026-12-04 |
+| Security Review | — | NOT_EXECUTED (P01-144) | — |
+
+### Test Metrics
+
+| Metric | Current Value |
+|---|---|
+| Total Tests | 179 (127 Vitest unitários/HTTP + 40 Vitest integração + 12 Playwright) |
+| Passed Tests | 179 (Playwright não reexecutado na Session 002, sem alterações no web) |
+| Failed Tests | 0 |
+| Skipped Tests | 0 |
+| Unit Test Coverage | Not measured |
+| Integration Test Coverage | Not measured |
+| E2E Scenarios | 6 cenários × 2 projetos (desktop, mobile) |
+
+Distribuição Vitest (unitários/HTTP): `@eah/api` 64 · `@eah/contracts` 25 · `@eah/web` 18 · `@eah/config` 10 · `@eah/worker` 10.
+
+### Validation Evidence
+
+- **2026-12-04, `pnpm lint`:** exit 0. "Checked 207 files… No fixes applied", sem erros nem avisos.
+- **2026-12-04, `pnpm typecheck --force`:** exit 0, 9 successful.
+- **2026-12-04, `pnpm test --force`:** exit 0, 8 tasks; 78 testes aprovados.
+- **2026-12-04, `pnpm build --force`:** exit 0, 6 tasks; Next.js gerou 20 páginas estáticas e 3 rotas dinâmicas.
+- **2026-12-04, Playwright:** 12 aprovados, em três execuções consecutivas. Instabilidade corrigida: a asserção do diagrama Mermaid (chunk carregado sob demanda) usa timeout de 20 s.
+- **2026-12-04, smoke da API sem banco:** `/health/live` 200; `/health/ready` 503 (PostgreSQL/Redis indisponíveis, comportamento esperado); `/api/v1/system/info` 200; `/api/docs` 200; rotas protegidas devolvem 401 no envelope padrão.
+- **Limitações:**
+  - Os testes HTTP da API usam adaptadores em memória para sessão, identidade, acesso e auditoria.
+  - Os E2E mockam a API na rede do navegador.
+  - Até a Session 001, não houve teste contra PostgreSQL/Redis reais.
+- **2026-12-04 (Session 002), `pnpm test:integration`:** exit 0. API: 4 arquivos e 25 testes. Worker: 1 arquivo e 3 testes.
+- **Sensibilidade da suíte:** com o filtro `organizationMember: { status: 'ACTIVE' }` removido de `PrismaAccessRepository.getSnapshot`, o teste de membership revogada falhou como esperado. O código foi restaurado depois.
+- **Guard de segurança:** com `TEST_DATABASE_URL` apontando para o banco de desenvolvimento, a suíte recusou a execução ("Refusing to use database \"engineering_ai_hub\"").
+
+---
+
+## 23. Architecture Decision Records
+
+| ADR | Decision | Status |
+|---|---|---|
+| ADR-0001 | TypeScript as primary language | ACCEPTED |
+| ADR-0002 | Modular Monolith | ACCEPTED |
+| ADR-0003 | pnpm and Turborepo | ACCEPTED |
+| ADR-0004 | Next.js and NestJS (ESM) | ACCEPTED |
+| ADR-0005 | PostgreSQL, pgvector and Prisma 7 | ACCEPTED |
+| ADR-0006 | Redis and BullMQ | ACCEPTED |
+| ADR-007 | Hybrid Retrieval | PROPOSED |
+| ADR-008 | MCP Integration | PROPOSED |
+| ADR-009 | LLM Provider Abstraction | PROPOSED |
+| ADR-010 | LangGraph Orchestration | PROPOSED |
+| ADR-011 | SSE Streaming | PROPOSED (transporte do chat demo já usa SSE sobre POST) |
+| ADR-012 | OpenObserve | PROPOSED |
+| ADR-013 | Langfuse | PROPOSED |
+| ADR-014 | Read-only Integrations | PROPOSED |
+| ADR-0015 | Resource-level Authorization | ACCEPTED |
+| ADR-0016 | Dependency baseline | ACCEPTED |
+| ADR-0017 | Vitest as test runner (backend included) | ACCEPTED |
+| ADR-0018 | Development auth and server-side sessions | ACCEPTED |
+| ADR-0019 | Same-origin `/api/v1` proxy | ACCEPTED |
+| ADR-0020 | Zod shared contracts | ACCEPTED |
+| ADR-0021 | Demonstration mode | ACCEPTED |
+| ADR-0022 | Integration tests against local Docker Compose infrastructure | ACCEPTED |
+| ADR-0023 | OIDC authentication (Authorization Code + PKCE) with local Keycloak | ACCEPTED |
+
+Os arquivos dos ADRs ACCEPTED estão em `docs/adr/`. Os PROPOSED serão escritos nas fases correspondentes.
+
+---
+
+## 24. Documentation Status
+
+| Document | Status |
+|---|---|
+| PROJECT_SPEC.md | VALIDATED (referência para a Fase 01) |
+| CLAUDE.md | VALIDATED |
+| AGENTS.md | Present — revisão pendente (P01-130) |
+| README.md | CREATED (setup, comandos, endpoints) |
+| docs/ARCHITECTURE.md | Present — revisão de consistência pendente (P01-131) |
+| docs/SECURITY.md | VALIDATED |
+| docs/IMPLEMENTATION_STATUS.md | UPDATED (Session 001) |
+| docs/ROADMAP.md | VALIDATED |
+| docs/DATA_MODEL.md | Present — atualizado com os desvios de `AuditEvent` |
+| docs/INTEGRATIONS.md | Present — não revisado nesta sessão |
+| docs/AI_AGENTS.md | Present — não revisado nesta sessão |
+| docs/RAG_PIPELINE.md | Present — não revisado nesta sessão |
+| docs/MCP_ARCHITECTURE.md | Present — não revisado nesta sessão |
+| docs/TESTING.md | Present — não revisado nesta sessão |
+| docs/DEPLOYMENT.md | Present — não revisado nesta sessão |
+| docs/assets/interface-reference.png | VALIDATED — PNG oficial de 1672 × 941, com SHA-256 idêntico ao do anexo |
+| docs/adr/ | CREATED (13 ADRs + índice) |
+
+---
+
+## 25. Dependencies
+
+### Installed Dependencies
+
+As versões estão fixadas (sem `^`) nos manifests e consolidadas em `docs/adr/0016-dependency-baseline.md`. Principais:
+
+| Workspace | Dependências relevantes |
+|---|---|
+| root | turbo 2.11.13, @biomejs/biome 2.6.10, typescript 6.0.3 |
+| apps/web | next 16.5.0, react 19.3.1, tailwindcss 4.3.5, radix-ui 1.8.1, lucide-react 1.87.0, @tanstack/react-query 5.108.4, zustand 5.1.0, react-hook-form 7.92.0, zod 4.6.7, react-markdown 10.1.0, mermaid 12.4.1, geist 1.9.2; dev: vitest 4.1.12, @playwright/test 1.65.2, @testing-library/* |
+| apps/api | openid-client 6.9.1, jose 6.2.19, @nestjs/* 12.6.3, @nestjs/swagger 12.1.3, @nestjs/throttler 6.8.0, nestjs-pino 5.3.2, pino 10.4.0, helmet 8.3.0, bullmq 6.7.12, ioredis 6.1.1, zod 4.6.7; dev: supertest 7.3.2, vitest 4.1.12 |
+| apps/worker | bullmq 6.7.12, ioredis 6.1.1, pino 10.4.0; dev: tsx 4.23.15, vitest 4.1.12 |
+| packages/database | prisma 7.10.1, @prisma/client 7.10.1, @prisma/adapter-pg 7.10.1 |
+| packages/contracts, packages/config | zod 4.6.7 |
+
+### Dependency Change Log
+
+| Date | Package | Version | Action | Reason |
+|---|---|---|---|---|
+| 2026-12-04 | Baseline completo (ver ADR-0016) | — | Added | Fundação da Fase 01 |
+| 2026-12-04 | @testing-library/jest-dom | 8.0.0 → 7.0.1 | Downgraded | A 8.0.0 exige vitest ≥ 5 como peer; a 7.0.1 é compatível com vitest 4 |
+| 2026-12-04 | openid-client (apps/api) | 6.9.1 | Added | Relying Party OIDC certificado (P01-098, ADR-0023) |
+| 2026-12-04 | jose (apps/api) | 6.2.19 | Added | Verificação explícita da assinatura do ID token (SECURITY.md §6); já era dependência transitiva do openid-client |
+| 2026-12-04 | quay.io/keycloak/keycloak (compose) | 26.8.2 | Added | IdP OIDC local com realm sintético (ADR-0023) |
+| 2026-12-04 | effect (transitiva de `@prisma/config`) | 3.20.0 → 3.22.6 | Override | GHSA-7589-6fvf-x4pw (ReDoS, high); mesma major |
+| 2026-12-04 | vitest em `packages/database` | — | Removed | Pacote sem testes; dependência não utilizada |
+| 2026-12-04 | @nestjs/observe | — | Not adopted | Telemetria SaaS externa não homologada (ADR-0004) |
+| 2026-12-04 | @scarf/scarf, msgpackr-extract | — | Install scripts denied | Telemetria / binário opcional (`allowBuilds`) |
+
+Registrar dependências relevantes adicionadas, removidas ou atualizadas.
+
+### Dependency Rules
+
+- Utilizar versões compatíveis.
+- Preservar lockfiles.
+- Evitar dependências redundantes.
+- Registrar alterações arquiteturalmente relevantes.
+- Avaliar vulnerabilidades conhecidas.
+- Não registrar versões sem verificar os manifests.
+
+---
+
+## 26. Known Issues
+
+| ID | Description | Severity | Status | Related Phase |
+|---|---|---|---|---|
+| ISSUE-001 | Streaming SSE através do proxy do Next.js (`rewrites`) não validado com a API real; pode haver buffering | MEDIUM | OPEN | 01 |
+| ISSUE-002 | Sink de auditoria é fail-open (falha ao gravar não interrompe a operação; é registrada em log) | MEDIUM | OPEN (P01-144) | 01 |
+| ISSUE-003 | CSP não configurada (o Mermaid e o Next.js exigem ajustes de nonce/hash) | MEDIUM | OPEN | 01/10 |
+| ISSUE-004 | O seed importa `dist/` do pacote `database`, por isso exige `pnpm build` antes de `pnpm db:seed` | LOW | OPEN (documentado no README) | 01 |
+| ISSUE-005 | No Windows, `kill("SIGTERM")` encerra o processo à força, sem acionar handlers. A ligação `process.on("SIGTERM")` → `createGracefulShutdown` não pode ser validada localmente; a rotina em si é coberta por testes | LOW | OPEN — validar em Linux (container/CI) | 01/10 |
+
+### Severity Levels
+
+- CRITICAL.
+- HIGH.
+- MEDIUM.
+- LOW.
+
+Problemas relevantes deverão possuir identificador único.
+
+---
+
+## 27. Blockers
+
+| ID | Description | Impact | Required Action | Status |
+|---|---|---|---|---|
+| BLK-001 | Docker não está instalado e não há distribuição WSL no ambiente de desenvolvimento | PostgreSQL, Redis, migration, seed, readiness, fluxo de jobs e testes de integração não validados (P01-086, 088, 090, 091, 096, 107, 108, 110–119, 125, 141) | Instalar Docker Desktop (ou equivalente) e executar `pnpm infra:up`, `pnpm db:deploy`, `pnpm db:seed` | RESOLVED (2026-12-04, Session 002) |
+| BLK-002 | A imagem oficial MinIO não está mais disponível no Docker Hub | Object storage local (P01-116) | Decidir entre imagem MinIO de outra fonte, alternativa compatível com S3, ou adiar o object storage para a fase que o exigir | OPEN — decisão do usuário |
+
+Não ocultar bloqueios através de implementações simuladas.
+
+---
+
+## 28. Technical Debt
+
+| ID | Description | Impact | Priority | Target Phase | Status |
+|---|---|---|---|---|---|
+| TD-001 | OIDC não implementado (somente login de desenvolvimento) | Bloqueia uso fora do ambiente local | HIGH | 01 (P01-098) | RESOLVED (Session 002, ADR-0023); homologação do Entra ID pendente de autorização corporativa |
+| TD-002 | Sem pipeline de CI | Validações dependem de execução manual | HIGH | 01 | OPEN — aguarda decisão GitHub Actions × Azure DevOps |
+| TD-003 | Testes de integração com PostgreSQL/Redis reais ausentes | Isolamento e migration sem regressão automatizada | HIGH | 01 | RESOLVED (Session 002, `pnpm test:integration`; ADR-0022) |
+| TD-004 | CSP estrita ausente | Defesa em profundidade contra XSS | MEDIUM | 01/10 | OPEN |
+| TD-005 | Auditoria fail-open | Possível perda de eventos de auditoria | MEDIUM | 01 (P01-144) | OPEN |
+| TD-006 | Snapshot de acesso consultado a cada requisição (2 consultas) | Latência sob carga | LOW | 04+ | OPEN |
+| TD-007 | Componentes compartilhados ausentes: input, dialog, notificações (P01-030, 032, 038) | Consistência do design system | MEDIUM | 01 | OPEN |
+| TD-008 | Cobertura de testes não medida | Visibilidade de qualidade | LOW | 01 | OPEN |
+| TD-009 | Override `effect` para corrigir o pin do Prisma | Remover quando o Prisma publicar correção | LOW | — | OPEN |
+| TD-010 | Logout no IdP (RP-initiated, `end_session_endpoint`) não implementado | Após o logout local, a sessão SSO do provedor continua ativa e um novo login não pede senha | MEDIUM | 01/10 | OPEN |
+| TD-011 | Sem interface/endpoint administrativo para criar vínculos `UserIdentity` | Novos usuários OIDC só podem ser vinculados por seed ou SQL | MEDIUM | 02+ | OPEN |
+
+Todo débito técnico deverá possuir justificativa.
+
+Não utilizar esta seção para adiar controles fundamentais de segurança.
+
+---
+
+## 29. Risk Register
+
+| ID | Risk | Probability | Impact | Mitigation | Status |
+|---|---|---|---|---|---|
+| RISK-001 | Excessive architectural complexity | Medium | High | Incremental modular architecture | OPEN |
+| RISK-002 | Uncontrolled LLM costs | Medium | High | Execution budgets | OPEN |
+| RISK-003 | Unauthorized corporate data access | Medium | Critical | Resource authorization | OPEN — fundação implementada (ADR-0015) |
+| RISK-004 | Sensitive data exposure | Medium | Critical | Classification and sanitization | OPEN |
+| RISK-005 | Integration limitations | Medium | Medium | Validate official APIs | OPEN |
+| RISK-006 | Incorrect AI responses | High | High | RAG, citations and evaluations | OPEN |
+| RISK-007 | Outdated indexed knowledge | Medium | High | Incremental indexing | OPEN |
+| RISK-008 | Prompt injection | High | High | Application-level enforcement | OPEN |
+| RISK-009 | Excessive token consumption | Medium | Medium | Context optimization | OPEN |
+| RISK-010 | Corporate approval delays | Medium | High | Early stakeholder alignment | OPEN |
+| RISK-011 | Dados de demonstração confundidos com dados reais | Low | High | Rótulos `mode: "demo"`, banner global, `SIMULATED` ≠ `CONNECTED`, `DEMO_MODE` proibido em produção | MITIGATED |
+| RISK-012 | Majors recentes no stack (Next 16, Nest 12, Prisma 7, TS 6, Zod 4) com ecossistema ainda em adaptação | Medium | Medium | Versões fixadas, baseline documentado (ADR-0016), `pnpm audit` | OPEN |
+
+As classificações representam avaliações preliminares e deverão ser revisadas durante a implementação.
+
+---
+
+## 30. Current Sprint
+
+### Sprint Information
+
+| Property | Value |
+|---|---|
+| Sprint | Sprint 01 |
+| Objective | Initialize technical foundation |
+| Phase | Phase 01 |
+| Status | IN_PROGRESS |
+| Started At | 2026-12-04 |
+| End Date | Pending |
+
+### Sprint Backlog
+
+- [x] Inspect existing repository.
+- [x] Validate project documentation.
+- [x] Validate visual reference.
+- [x] Create implementation plan.
+- [x] Initialize monorepo.
+- [x] Configure development tooling.
+- [x] Initialize frontend.
+- [x] Initialize backend.
+- [x] Configure local infrastructure (validada em Session 002).
+- [x] Execute initial validations.
+
+### In Progress
+
+- Nenhum item em andamento.
+
+### Completed
+
+Ver seção 7: 134 tarefas validadas.
+
+### Blocked
+
+- P01-116 (BLK-002).
+
+---
+
+## 31. Current Work Item
+
+| Property | Value |
+|---|---|
+| Task ID | P01-098 |
+| Title | Implement OIDC integration foundation |
+| Phase | 01 |
+| Status | VALIDATED (Session 002) |
+| Assigned Agent | Claude Code |
+| Started At | 2026-12-04 |
+| Last Updated | 2026-12-04 |
+
+### Objective
+
+Subir PostgreSQL e Redis via Docker Compose, aplicar a migration, executar o seed e validar a aplicação ponta a ponta com infraestrutura real.
+
+### Acceptance Criteria
+
+- `pnpm infra:up` com containers saudáveis.
+- `pnpm db:deploy` aplica `20261204000000_init_identity_organization_rbac` sem erros.
+- `pnpm db:seed` executa e é idempotente (segunda execução sem duplicações).
+- `/health/ready` retorna 200.
+- Login de desenvolvimento, isolamento entre organizações/projetos e trigger append-only verificados no banco real.
+- Job `demo.echo` processado pelo worker (API → fila → worker → resultado).
+
+### Files Expected
+
+- `docker-compose.yml`
+- `packages/database/prisma/migrations/*`
+- `packages/database/prisma/seed.ts`
+- Testes de integração com banco (a criar).
+
+### Current Notes
+
+Na Session 002: P01-119 validada manualmente; P01-125, P01-111, P01-112 e P01-098 validadas com testes automatizados. Próximo item sugerido: P01-144 (revisão de segurança).
+
+---
+
+## 32. Next Actions
+
+### Immediate
+
+1. Executar a revisão de segurança (P01-144), incluindo a política fail-open da auditoria, a CSP e os débitos TD-010/TD-011.
+2. Validar o SSE através do proxy do Next.js (ISSUE-001) e a entrega de SIGTERM ao worker em Linux (ISSUE-005).
+3. Decidir BLK-002 (object storage) e o provedor de CI (TD-002).
+5. Implementar os componentes input, dialog e notificações (P01-030, 032, 038).
+7. Revisar AGENTS.md e ARCHITECTURE.md (P01-130, P01-131).
+8. Validar os critérios de aceite da fase e gerar o relatório (P01-146, P01-147).
+
+### After Foundation
+
+- Solicitar aprovação para a Fase 02 (P01-148). **Não iniciar a Fase 02 sem autorização explícita.**
+
+### Explicitly Out of Scope
+
+- Implementação completa dos agentes.
+- Integrações corporativas reais.
+- RAG completo.
+- Orquestração multiagente.
+- Deployment corporativo.
+- Operações em produção.
+
+---
+
+## 33. Session History
+
+### Session 000 — Project Planning
+
+| Property | Value |
+|---|---|
+| Session ID | SESSION-000 |
+| Date | Pending |
+| Phase | Planning |
+| Status | DOCUMENTATION_DRAFTED |
+
+#### Summary
+
+Definição inicial dos requisitos, arquitetura, instruções de desenvolvimento e políticas de segurança do Engineering AI Hub.
+
+#### Deliverables
+
+- PROJECT_SPEC.md.
+- CLAUDE.md.
+- AGENTS.md.
+- ARCHITECTURE.md.
+- SECURITY.md.
+- IMPLEMENTATION_STATUS.md.
+
+#### Code Changes
+
+Nenhuma implementação de código verificada.
+
+#### Tests
+
+Nenhum teste executado.
+
+#### Next Session
+
+Iniciar a Fase 01.
+
+### Session 001 — Phase 01 Foundation
+
+| Property | Value |
+|---|---|
+| Session ID | SESSION-001 |
+| Date | 2026-12-04 |
+| Phase | Phase 01 |
+| Status | IN_PROGRESS |
+| Agent | Claude Code |
+
+#### Objective
+
+Inicializar a Fase 01: monorepo, frontend, API, worker, modelo de dados, autenticação de desenvolvimento, RBAC, dashboard e testes.
+
+#### Completed Tasks
+
+115 tarefas validadas. Ver checklist na seção 7.
+
+#### Implemented Features
+
+- **Monorepo:** pnpm, Turborepo e Biome, com presets TypeScript strict e validação de ambiente.
+- **API NestJS:** health, logging com correlation ID, envelope de erro, Swagger, rate limit e CSRF por Origin.
+- **Autenticação e autorização:** login de desenvolvimento, sessões server-side, RBAC e autorização por projeto com auditoria.
+- **Endpoints e demonstração:** endpoints de identidade, projetos, agentes, integrações e conhecimento; chat de demonstração via SSE; job de demonstração via BullMQ.
+- **Worker:** BullMQ com validação de payload, retry e shutdown gracioso.
+- **Prisma:** schema multi-arquivo, migration inicial (pgvector, trigger append-only) e seed sintético.
+- **Web:**
+  - dashboard fiel à referência e layout responsivo;
+  - cards de agentes, chat com Markdown, código, Mermaid e citações;
+  - painel de integrações e contexto indexado;
+  - login de desenvolvimento e páginas planejadas;
+  - modo demonstração rotulado.
+
+#### Files Created
+
+- Raiz: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `biome.json`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.nvmrc`, `.env.example`, `docker-compose.yml`, `README.md`.
+- `apps/web/**`, `apps/api/**`, `apps/worker/**`.
+- `packages/config/**`, `packages/contracts/**`, `packages/database/**`.
+- `docs/adr/*.md`.
+
+#### Files Modified
+
+- `docs/IMPLEMENTATION_STATUS.md`.
+- `docs/DATA_MODEL.md` (§28.1, desvios de `AuditEvent`).
+
+#### Architecture Decisions
+
+ADR-0001 a 0006 e 0015 a 0021 (seção 23). Session 002: ADR-0022 e ADR-0023.
+
+#### Dependencies
+
+Ver seção 25.
+
+#### Database Changes
+
+Migration `20261204000000_init_identity_organization_rbac`, criada mas não aplicada.
+
+#### Validation Results
+
+| Command | Result | Details |
+|---|---|---|
+| pnpm lint | PASSED | 207 arquivos, 0 erros |
+| pnpm typecheck | PASSED | 9/9 tasks |
+| pnpm test | PASSED | 78/78 testes |
+| pnpm build | PASSED | 6/6 tasks |
+| playwright test | PASSED | 12/12 (3 execuções estáveis) |
+| pnpm audit | PASSED | 0 vulnerabilidades após override |
+
+#### Security Considerations
+
+Ver seção 18. Nenhum segredo no código; `.env` ignorado; somente dados sintéticos.
+
+#### Known Issues
+
+ISSUE-001 a ISSUE-004.
+
+#### Blockers
+
+BLK-001 e BLK-002.
+
+#### Technical Debt
+
+TD-001 a TD-009.
+
+#### Pending Tasks
+
+Ver seções 7 e 32.
+
+#### Next Steps
+
+Resolver BLK-001 e validar a infraestrutura local. Nenhum commit foi realizado, porque não houve solicitação.
+
+### Session 002 — Local Infrastructure Validation
+
+| Property | Value |
+|---|---|
+| Session ID | SESSION-002 |
+| Date | 2026-12-04 |
+| Phase | Phase 01 |
+| Status | IN_PROGRESS |
+| Agent | Claude Code |
+
+#### Objective
+
+Retomar a sessão anterior (perdida com o fechamento da IDE), validar a infraestrutura local agora que Docker está disponível (BLK-001) e implementar os testes de integração com banco real (P01-125).
+
+#### Completed Tasks
+
+- P01-086, 088, 090, 091, 096, 107, 108, 110, 113, 114, 115, 117, 118, 119 — validadas com infraestrutura real.
+- P01-125 — testes de integração com PostgreSQL/Redis reais.
+- P01-141 — execução dos testes de integração.
+- P01-111 — retry com backoff exponencial validado em Redis real.
+- P01-112 — graceful shutdown validado com um job ativo em BullMQ real.
+- P01-098 — fundação OIDC validada contra Keycloak 26.8.2 e pelo proxy do Next.js.
+
+#### Implemented Features
+
+- **OIDC (P01-098, ADR-0023):**
+  - **Fluxo:** Authorization Code + PKCE (S256), `state` e `nonce`, transação no Redis de uso único (`GETDEL`), callback reconstruído a partir da configuração, rotação de sessão e auditoria de sucesso e negação.
+  - **ID token:** a assinatura é verificada com `jose` contra o JWKS, com allowlist de algoritmos assimétricos; o openid-client valida os demais claims.
+  - **Vínculo:** o login só é aceito com vínculo prévio `issuer + subject`; não há vínculo por e-mail nem JIT. O seed vincula `admin`, `dev` e `outsider` ao realm local.
+  - **Configuração fail-fast:** issuer `https` (HTTP só para IdP local e nunca em produção); redirect URI pertencente a `WEB_ORIGINS`; client secret com 16 caracteres ou mais; scope `openid` obrigatório.
+  - **Web:** botão "Entrar com SSO corporativo", mensagens para `oidc_failed`, `oidc_expired` e `oidc_not_linked`, e `safeRedirectPath` compartilhado em `@eah/contracts`.
+  - **Keycloak 26.8.2 no Compose:** realm sintético com placeholders para os segredos; healthcheck na porta de gerenciamento 9000, validado empiricamente em modo dev.
+- **Testes OIDC:**
+  - **Unitários (29):** 9 do serviço de login; 8 do verificador de ID token (chave do atacante, `alg: none`, HMAC, issuer, audience, expiração, sem `sub`); 6 de config; 4 do card web; 2 grupos de `safeRedirectPath`.
+  - **Integração (9) contra Keycloak:** login completo, replay, usuário sem vínculo, callback sem cookie de transação, troca de transação (state mismatch), state adulterado, erro do provedor, open redirect e login dev desabilitado.
+- **Verificações manuais:**
+  - **Proxy do Next.js:** fluxo completo pela porta 3000 (redirect ao Keycloak → login → callback → cookie `HttpOnly; SameSite=Lax` → `/api/v1/me` 200).
+  - **Achado de segurança (corrigido):** o logger HTTP gravava o authorization code e o `state` na URL do callback. Agora o serializer `redactUrl`/`redactQuery` mascara esses valores na URL e em `req.query`. Na nova varredura do log real: 0 codes, 0 JWTs, 0 ocorrências do client secret.
+  - **Sensibilidade:** trocando `jwtVerify` por `decodeJwt`, 6 testes do verificador falharam. O código foi restaurado.
+
+- **Suíte `pnpm test:integration`:** Turborepo, sem cache, `--concurrency=1`.
+- **API (25 testes):**
+  - schema: migrations, pgvector, seed idempotente, trigger append-only, FKs compostas;
+  - `PrismaIdentityRepository`, `PrismaAccessRepository` e `PrismaAuditSink`;
+  - `RedisSessionStore`;
+  - fluxo HTTP completo com adaptadores reais: readiness, login/logout, auditoria, isolamento, enfileiramento e propriedade de jobs, CSRF.
+- **Worker (6 testes de integração):** BullMQ real em filas exclusivas por teste.
+  - `demo.echo` é concluído; payload inválido e job desconhecido falham sem retry.
+  - Uma falha transitória é repetida após o backoff configurado e depois concluída.
+  - Uma falha persistente esgota as 3 tentativas, com intervalos de pelo menos 1 s e 2 s.
+  - O shutdown espera o job ativo terminar, para de consumir a fila e sai com 0.
+- **Worker (4 testes unitários de `createGracefulShutdown`):** ordem do fechamento, sinais repetidos, erro e timeout.
+- **Sensibilidade:** trocando `await worker.close()` por `void worker.close()`, o teste de shutdown falhou ("expected vi.fn() to not be called"). O código foi restaurado.
+- **Refatoração mínima:** o handler de jobs saiu de `apps/worker/src/main.ts` para `apps/worker/src/jobs/job-handler.ts`, e a rotina de shutdown foi para `apps/worker/src/shutdown.ts`, ambos para poder ser testados. Única mudança de comportamento: o timer de saída forçada é cancelado quando o shutdown termina.
+
+#### Files Created
+
+- `.env` local (ignorado pelo Git), gerado a partir de `.env.example` com senha aleatória do PostgreSQL em vez do placeholder.
+- `apps/api/vitest.integration.config.ts`, `apps/api/test/integration/global-setup.ts`.
+- `apps/api/test/integration/support/{integration-env,integration-context,database-commands}.ts`.
+- `apps/api/test/integration/{database-schema,prisma-repositories,redis-session-store,http-flow}.integration.spec.ts`.
+- `apps/worker/vitest.integration.config.ts`, `apps/worker/src/jobs/job-handler.ts`, `apps/worker/test/integration/job-processing.integration.spec.ts`.
+- `apps/worker/src/shutdown.ts`, `apps/worker/src/shutdown.spec.ts`, `apps/worker/test/integration/retry-and-shutdown.integration.spec.ts`, `apps/worker/test/integration/support/test-redis.ts`.
+- OIDC (API): `apps/api/src/auth/oidc/` (`oidc-client.ts`, `openid-oidc-client.ts`, `id-token-verifier.ts`, `oidc-transaction.store.ts`, `oidc-login.service.ts`, `oidc-auth.controller.ts` e os specs `id-token-verifier.spec.ts` e `oidc-login.service.spec.ts`).
+- Logs: `apps/api/src/common/logging/redact-url.ts` e `redact-url.spec.ts`.
+- Testes de integração OIDC: `apps/api/test/integration/oidc-flow.integration.spec.ts` e `support/{integration-app,keycloak-login}.ts`.
+- Web: `apps/web/src/components/auth/oidc-login-card.tsx` e `.test.tsx`.
+- Contratos: `packages/contracts/src/auth.spec.ts`.
+- Infraestrutura: `infrastructure/keycloak/realm/engineering-ai-hub-realm.json`.
+- `docs/adr/0023-oidc-authentication.md`.
+- `docs/adr/0022-integration-tests-local-infrastructure.md`.
+
+#### Files Modified
+
+- `docs/IMPLEMENTATION_STATUS.md`, `docs/TESTING.md` (§13), `docs/adr/README.md`, `docs/adr/0017-vitest-test-runner.md`, `README.md`, `.env.example`.
+- `package.json`, `turbo.json`, `apps/api/package.json`, `apps/worker/package.json` (scripts `test:integration`), `apps/worker/tsconfig.json` (inclui `test`), `apps/worker/src/main.ts`.
+
+#### Architecture Decisions
+
+ADR-0022 (ACCEPTED): os testes usam a infraestrutura do Docker Compose, com banco `_test` dedicado e Redis DB 15, sem operações destrutivas. Substitui a previsão de Testcontainers do `docs/TESTING.md` e foi aprovada pelo responsável do projeto.
+
+ADR-0023 (ACCEPTED): OIDC com Authorization Code + PKCE.
+- Keycloak local (decisão do responsável).
+- Login só com vínculo prévio `issuer + subject` (decisão do responsável).
+- Assinatura do ID token verificada explicitamente com `jose`, porque o openid-client não a verifica para tokens recebidos do token endpoint.
+
+#### Dependencies
+
+- `openid-client` 6.9.1 e `jose` 6.2.19 (apps/api).
+- Imagem `quay.io/keycloak/keycloak:26.8.2` (docker-compose).
+
+#### Database Changes
+
+Banco `engineering_ai_hub_test` criado localmente pelo `globalSetup` (migration + seed). Migration `20261204000000_init_identity_organization_rbac` aplicada localmente; seed executado (27 permissões, 7 papéis, 3 usuários, 2 organizações, 3 projetos).
+
+#### Validation Results
+
+| Check | Result | Details |
+|---|---|---|
+| `pnpm infra:up` | PASSED | postgres e redis `healthy` |
+| `pnpm db:deploy` | PASSED | 1 migration aplicada; extensão `vector` 0.8.7 |
+| `pnpm db:seed` (2×) | PASSED | contagens idênticas após a segunda execução |
+| `GET /health/ready` | PASSED | `database: ok`, `redis: ok` |
+| `GET /api/v1/me` sem sessão | PASSED | 401 |
+| Login dev (3 usuários) | PASSED | 204; cada usuário vê somente seus projetos |
+| Projeto de outra organização / sem vínculo | PASSED | 404 (projeto e integrações) |
+| POST sem `Origin` (CSRF) | PASSED | 403 |
+| Job `demo.echo` | PASSED | `completed`, correlation ID propagado ao worker; outro usuário recebe 404 |
+| Auditoria | PASSED | eventos `auth.login` e `authorization.denied` persistidos; UPDATE/DELETE bloqueados pelo trigger |
+| FK composta `project_members` | PASSED | vínculo entre organizações rejeitado |
+
+Validações iniciais executadas manualmente (curl + psql). Depois da implementação de P01-125:
+
+| Command | Result | Details |
+|---|---|---|
+| `pnpm lint` | PASSED | exit 0 |
+| `pnpm typecheck` | PASSED | 9/9 tasks |
+| `pnpm test` | PASSED | 127/127 |
+| `pnpm build` | PASSED | 6/6 tasks |
+| `pnpm test:integration` | PASSED | 40/40 (API 34 — inclui 9 OIDC contra Keycloak; worker 6) |
+
+#### Blockers
+
+BLK-001 resolvido. BLK-002 permanece aberto (decisão do usuário).
+
+#### Next Steps
+
+P01-144 (revisão de segurança); TD-010 (logout no IdP); TD-011 (vínculos de identidade). Nenhum commit realizado.
+
+---
+
+## 34. Session Update Template
+
+Ao finalizar cada sessão, adicionar um registro seguindo este formato.
+
+### Session XXX — Session Title
+
+| Property | Value |
+|---|---|
+| Session ID | SESSION-XXX |
+| Date | YYYY-MM-DD |
+| Phase | Phase XX |
+| Status | IN_PROGRESS / COMPLETED / BLOCKED |
+| Agent | Claude Code |
+
+#### Objective
+
+Descrever o objetivo da sessão.
+
+#### Completed Tasks
+
+- Task ID — Description.
+
+#### Implemented Features
+
+Descrever funcionalidades efetivamente implementadas.
+
+#### Files Created
+
+Registrar caminhos reais dos arquivos criados.
+
+#### Files Modified
+
+Registrar caminhos reais dos arquivos modificados.
+
+#### Architecture Decisions
+
+Registrar decisões tomadas e ADRs relacionados.
+
+#### Dependencies
+
+Registrar dependências relevantes adicionadas ou alteradas.
+
+#### Database Changes
+
+Registrar migrations e alterações de schema.
+
+#### Validation Results
+
+| Command | Result | Details |
+|---|---|---|
+| pnpm lint | Pending | — |
+| pnpm typecheck | Pending | — |
+| pnpm test | Pending | — |
+| pnpm build | Pending | — |
+
+#### Security Considerations
+
+Registrar controles implementados, riscos e limitações.
+
+#### Known Issues
+
+Registrar problemas encontrados.
+
+#### Blockers
+
+Registrar bloqueios existentes.
+
+#### Technical Debt
+
+Registrar débitos técnicos identificados.
+
+#### Pending Tasks
+
+Registrar tarefas não concluídas.
+
+#### Next Steps
+
+Descrever a próxima ação recomendada.
+
+---
+
+## 35. Task Completion Template
+
+Utilizar este formato para tarefas relevantes.
+
+| Property | Value |
+|---|---|
+| Task ID | PXX-XXX |
+| Title | Task title |
+| Phase | XX |
+| Status | COMPLETED |
+| Completed At | YYYY-MM-DD |
+| Related ADR | Optional |
+
+### Implementation
+
+Descrição objetiva da implementação.
+
+### Acceptance Criteria
+
+- [ ] Criterion 1.
+- [ ] Criterion 2.
+- [ ] Criterion 3.
+
+### Validation Evidence
+
+- Tests executed.
+- Commands executed.
+- Results.
+- Relevant files.
+
+### Limitations
+
+Registrar limitações existentes.
+
+Somente utilizar status COMPLETED quando os critérios aplicáveis estiverem efetivamente atendidos.
+
+---
+
+## 36. Phase Completion Template
+
+### Phase XX — Phase Name
+
+| Property | Value |
+|---|---|
+| Status | COMPLETED |
+| Started At | YYYY-MM-DD |
+| Completed At | YYYY-MM-DD |
+| Total Tasks | Verified count |
+| Completed Tasks | Verified count |
+| Blocked Tasks | Verified count |
+| Approval Status | Pending |
+
+### Delivered Features
+
+Registrar funcionalidades entregues.
+
+### Architecture Changes
+
+Registrar alterações arquiteturais.
+
+### Validation Results
+
+- Lint.
+- Typecheck.
+- Unit tests.
+- Integration tests.
+- E2E tests.
+- Build.
+- Security review.
+
+### Acceptance Criteria
+
+Registrar critérios atendidos e evidências.
+
+### Known Limitations
+
+Registrar limitações existentes.
+
+### Remaining Technical Debt
+
+Registrar débitos técnicos.
+
+### Next Phase
+
+Identificar a próxima fase.
+
+### Approval
+
+A próxima fase somente poderá ser iniciada após autorização explícita.
+
+---
+
+## 37. Definition of Done
+
+Uma tarefa somente deverá ser marcada como COMPLETED quando:
+
+- [ ] Authorized scope implemented.
+- [ ] Acceptance criteria satisfied.
+- [ ] Code reviewed.
+- [ ] Relevant tests implemented.
+- [ ] Relevant tests executed.
+- [ ] Lint validated.
+- [ ] Typecheck validated.
+- [ ] Build validated when applicable.
+- [ ] Security requirements satisfied.
+- [ ] Documentation updated.
+- [ ] Implementation status updated.
+- [ ] Known limitations documented.
+
+Quando uma validação não for aplicável, registrar a justificativa.
+
+Não marcar tarefas como concluídas com base apenas em código gerado.
+
+---
+
+## 38. Claude Code Session Initialization Protocol
+
+Ao iniciar uma nova sessão, o Claude Code deverá:
+
+1. Ler o `CLAUDE.md`.
+2. Consultar o `PROJECT_SPEC.md`.
+3. Ler o `docs/IMPLEMENTATION_STATUS.md`.
+4. Identificar a fase atual.
+5. Identificar o sprint atual.
+6. Identificar a tarefa em andamento.
+7. Consultar o `docs/ROADMAP.md`.
+8. Inspecionar o estado do Git.
+9. Verificar alterações locais.
+10. Verificar arquivos relevantes.
+11. Identificar bloqueios.
+12. Consultar documentos relacionados.
+13. Confirmar o escopo autorizado.
+14. Continuar a implementação.
+
+Não reiniciar o projeto desnecessariamente.
+
+Não confiar exclusivamente neste documento quando houver divergência com o código real.
+
+---
+
+## 39. Claude Code Session Completion Protocol
+
+Antes de finalizar uma sessão, o Claude Code deverá:
+
+1. Revisar as alterações realizadas.
+2. Executar as validações aplicáveis.
+3. Registrar os resultados reais.
+4. Atualizar o checklist da fase.
+5. Atualizar o progresso.
+6. Atualizar a tarefa atual.
+7. Atualizar o sprint.
+8. Registrar decisões arquiteturais.
+9. Registrar dependências.
+10. Registrar migrations.
+11. Registrar problemas.
+12. Registrar bloqueios.
+13. Registrar débitos técnicos.
+14. Atualizar a documentação relacionada.
+15. Adicionar um registro ao Session History.
+16. Definir os próximos passos.
+
+Não realizar commits ou pushes sem autorização.
+
+Não avançar automaticamente para outra fase.
+
+---
+
+## 40. Document Maintenance Rules
+
+Este documento deverá permanecer objetivo, atualizado e verificável.
+
+### Mandatory Rules
+
+- Atualizar informações após mudanças relevantes.
+- Preservar identificadores das tarefas.
+- Registrar somente informações verificadas.
+- Diferenciar planejamento de implementação.
+- Diferenciar implementação de validação.
+- Não inventar resultados.
+- Não registrar credenciais.
+- Não registrar tokens.
+- Não registrar dados pessoais sensíveis.
+- Não registrar código proprietário desnecessariamente.
+- Não duplicar documentação arquitetural.
+- Não transformar este documento em um histórico integral de conversas.
+
+### Context Optimization
+
+Quando o histórico de sessões se tornar excessivamente grande, arquivar registros antigos em:
+
+`docs/history/`
+
+Estrutura sugerida:
+
+- `docs/history/PHASE_01_HISTORY.md`
+- `docs/history/PHASE_02_HISTORY.md`
+- `docs/history/PHASE_03_HISTORY.md`
+
+Manter neste documento:
+
+- Estado atual.
+- Fase atual.
+- Tarefa atual.
+- Progresso.
+- Bloqueios ativos.
+- Decisões relevantes.
+- Validações recentes.
+- Próximos passos.
+
+Preservar a rastreabilidade dos registros arquivados.
+
+---
+
+## 41. Related Documents
+
+- `PROJECT_SPEC.md`
+- `CLAUDE.md`
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/ROADMAP.md`
+- `docs/SECURITY.md`
+- `docs/DATA_MODEL.md`
+- `docs/INTEGRATIONS.md`
+- `docs/AI_AGENTS.md`
+- `docs/RAG_PIPELINE.md`
+- `docs/MCP_ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/DEPLOYMENT.md`
+
+---
+
+## 42. Final Directive
+
+Este documento é a memória operacional persistente do Engineering AI Hub.
+
+Toda sessão de desenvolvimento deverá iniciar com a recuperação do contexto necessário e finalizar com a atualização do estado da implementação.
+
+O código existente, os requisitos oficiais e os resultados reais das validações deverão permanecer como evidências primárias do progresso.
+
+Never lose project context.
+
+Never invent implementation progress.
+
+Never mark unverified work as completed.
+
+Continue from the last verified state.

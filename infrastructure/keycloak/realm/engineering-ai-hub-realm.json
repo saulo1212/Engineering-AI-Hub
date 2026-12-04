@@ -1,0 +1,86 @@
+{
+  "realm": "engineering-ai-hub",
+  "displayName": "Engineering AI Hub (local)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "clients": [
+    {
+      "clientId": "eah-web",
+      "name": "Engineering AI Hub",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "consentRequired": false,
+      "redirectUris": ["http://localhost:3000/api/v1/auth/oidc/callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/login"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "8d3f2c10-6a1b-4f3e-9c2d-0e7a5b4c3d01",
+      "username": "admin",
+      "email": "admin@demo.example.com",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Administradora",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${KC_DEV_USERS_PASSWORD}", "temporary": false }
+      ]
+    },
+    {
+      "id": "8d3f2c10-6a1b-4f3e-9c2d-0e7a5b4c3d02",
+      "username": "dev",
+      "email": "dev@demo.example.com",
+      "emailVerified": true,
+      "firstName": "Rodrigo",
+      "lastName": "Souza",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${KC_DEV_USERS_PASSWORD}", "temporary": false }
+      ]
+    },
+    {
+      "id": "8d3f2c10-6a1b-4f3e-9c2d-0e7a5b4c3d03",
+      "username": "outsider",
+      "email": "outsider@other.example.com",
+      "emailVerified": true,
+      "firstName": "Olivia",
+      "lastName": "Externa",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${KC_DEV_USERS_PASSWORD}", "temporary": false }
+      ]
+    },
+    {
+      "id": "8d3f2c10-6a1b-4f3e-9c2d-0e7a5b4c3d04",
+      "username": "unlinked",
+      "email": "unlinked@demo.example.com",
+      "emailVerified": true,
+      "firstName": "Usuário",
+      "lastName": "Sem Vínculo",
+      "enabled": true,
+      "credentials": [
+        { "type": "password", "value": "${KC_DEV_USERS_PASSWORD}", "temporary": false }
+      ]
+    }
+  ]
+}

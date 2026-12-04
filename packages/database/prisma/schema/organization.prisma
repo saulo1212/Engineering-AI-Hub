@@ -1,0 +1,47 @@
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+
+  @@map("organization_status")
+}
+
+model Organization {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  name        String             @db.VarChar(255)
+  slug        String             @db.VarChar(120)
+  description String?
+  logoUrl     String?            @map("logo_url")
+  status      OrganizationStatus @default(ACTIVE)
+  settings    Json               @default("{}")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?          @map("deleted_at") @db.Timestamptz(6)
+
+  members     OrganizationMember[]
+  projects    Project[]
+  roles       Role[]
+  auditEvents AuditEvent[]
+
+  @@unique([slug])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  status         MembershipStatus @default(ACTIVE)
+  joinedAt       DateTime?        @map("joined_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roles          OrganizationMemberRole[]
+  projectMembers ProjectMember[]
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}

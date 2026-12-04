@@ -1,0 +1,32 @@
+{
+  "name": "engineering-ai-hub",
+  "private": true,
+  "description": "Engineering AI Hub — plataforma interna de IA aplicada à engenharia de software",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration --concurrency=1",
+    "test:e2e": "turbo run test:e2e",
+    "db:generate": "pnpm --filter @eah/database db:generate",
+    "db:migrate": "pnpm --filter @eah/database db:migrate",
+    "db:deploy": "pnpm --filter @eah/database db:deploy",
+    "db:seed": "pnpm --filter @eah/database db:seed",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}
