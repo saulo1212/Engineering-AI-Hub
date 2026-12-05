@@ -2,7 +2,7 @@
 
 Plataforma interna de inteligência artificial aplicada à engenharia de software. Conecta agentes especializados (Project Knowledge, Onboarding, Planning, Impact Analyzer e DevOps) ao contexto técnico dos projetos.
 
-> **Estado atual:** Fase 01 — Foundation and UI (em andamento). Nenhum agente de IA está funcional ainda; o modo demonstração exibe dados e respostas **simulados e explicitamente rotulados**. Detalhes em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
+> **Estado atual:** Fase 01 — Foundation and UI concluída; Fase 02 — Integration Engine aprovada ([relatório](docs/reports/phase-01-completion-report.md)). Nenhum agente de IA está funcional ainda; o modo demonstração exibe dados e respostas **simulados e explicitamente rotulados**. Detalhes em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
 ## Documentação
 
@@ -39,12 +39,13 @@ apps/
   worker/     BullMQ — processamento assíncrono
 packages/
   config/     presets TypeScript e validação de ambiente (Zod)
+  connectors/ conectores de integração somente leitura (GitHub), credenciais por referência, HTTP seguro
   contracts/  contratos compartilhados (schemas Zod: API, SSE, jobs, RBAC)
   database/   schema Prisma multi-arquivo, migrations, seed sintético
 docs/         documentação técnica e ADRs
 ```
 
-Os demais pacotes previstos (`ai-core`, `agents`, `connectors`, `knowledge-engine`, `mcp-client`, `observability`, `security`, `ui`) serão criados nas fases em que se tornarem necessários.
+Os demais pacotes previstos (`ai-core`, `agents`, `knowledge-engine`, `mcp-client`, `observability`, `security`, `ui`) serão criados nas fases em que se tornarem necessários.
 
 ## Pré-requisitos
 

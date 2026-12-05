@@ -18,10 +18,11 @@ model Organization {
   updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt   DateTime?          @map("deleted_at") @db.Timestamptz(6)
 
-  members     OrganizationMember[]
-  projects    Project[]
-  roles       Role[]
-  auditEvents AuditEvent[]
+  members      OrganizationMember[]
+  projects     Project[]
+  roles        Role[]
+  auditEvents  AuditEvent[]
+  integrations Integration[]
 
   @@unique([slug])
   @@map("organizations")

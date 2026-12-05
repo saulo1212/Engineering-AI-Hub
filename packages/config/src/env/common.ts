@@ -37,3 +37,27 @@ export const originListSchema = z
       }),
     ),
   );
+
+const HOSTNAME_PATTERN =
+  /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+/**
+ * Comma-separated list of DNS host names (no scheme, port or path), lower-cased.
+ * IP literals and single-label names such as `localhost` are rejected.
+ */
+export const hostListSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((host) => host.trim().toLowerCase())
+      .filter((host) => host.length > 0),
+  )
+  .pipe(
+    z.array(
+      z
+        .string()
+        .regex(HOSTNAME_PATTERN, { message: 'each entry must be a DNS host name' })
+        .refine((host) => !/^[0-9.]+$/.test(host), { message: 'IP addresses are not allowed' }),
+    ),
+  );

@@ -662,6 +662,20 @@ A descoberta de um recurso não representa autorização automática de acesso.
 - CANCELLED
 - PARTIAL
 
+### 11.6 Implementation Notes (Phase 02, ADR-0026)
+
+- **`Integration.lastErrorCode`** (`VARCHAR(64)`, acréscimo a §11.1): o `kind` do `ConnectorError` da última verificação com falha (por exemplo `authentication`). Nunca guarda mensagens do provedor.
+- **Integridade por organização:** `ProjectIntegration`, `IntegrationResource`, `IntegrationSyncRun` e `Repository` usam FKs compostas (`organization_id`, `…_id`) para `projects` e `integrations`. Um projeto não pode ser vinculado a uma integração de outra organização.
+- **Credenciais:**
+  - Um índice único parcial (`integration_credentials_active_key`, em `revoked_at IS NULL`) garante no máximo uma credencial ativa por integração.
+  - Uma CHECK limita `secret_reference` a um identificador (`[A-Za-z0-9_./:-]`, até 256 caracteres).
+  - Rotação e revogação preenchem `revoked_at` e `rotated_at` e preservam o histórico.
+- **Unicidade:**
+  - `IntegrationResource`: `integrationId + resourceType + externalId`.
+  - `Repository`: `projectId + integrationId + externalId`.
+- **`IntegrationSyncRun.projectId`** é obrigatório: toda sincronização é disparada a partir de um projeto.
+- **Status inicial:** a conexão é criada como `DISCONNECTED` (não verificada) e só passa a `CONNECTED` depois de um teste bem-sucedido.
+
 ---
 
 ## 12. Repository Domain

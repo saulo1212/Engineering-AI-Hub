@@ -20,10 +20,13 @@ model Project {
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(6)
 
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  creator      User?           @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator      User?                @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   members      ProjectMember[]
   auditEvents  AuditEvent[]
+  integrations ProjectIntegration[]
+  syncRuns     IntegrationSyncRun[]
+  repositories Repository[]
 
   @@unique([organizationId, slug])
   // Target of composite foreign keys that guarantee same-organization integrity.

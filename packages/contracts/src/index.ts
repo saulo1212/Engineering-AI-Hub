@@ -5,6 +5,7 @@ export * from './chat.js';
 export * from './common.js';
 export * from './errors.js';
 export * from './identity.js';
+export * from './integration-connections.js';
 export * from './integrations.js';
 export * from './jobs.js';
 export * from './knowledge.js';

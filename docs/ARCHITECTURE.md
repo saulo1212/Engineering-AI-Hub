@@ -2279,3 +2279,24 @@ A arquitetura será considerada adequada para o primeiro MVP quando permitir:
 - Executar testes automatizados.
 
 Os
+---
+
+## 43. Phase 01 Implementation Conformance
+
+Revisão de consistência entre este documento e o código da Fase 01 (P01-131, 2026-12-05). Esta seção descreve o estado implementado. A arquitetura-alvo das seções anteriores continua valendo. As diferenças abaixo foram decididas em ADRs aceitas.
+
+| Tema | Arquitetura-alvo | Implementado na Fase 01 | Decisão |
+|---|---|---|---|
+| Estrutura do monorepo (§8) | 11 pacotes compartilhados | `config`, `contracts` e `database`. Os demais serão criados na fase que os usar, como previsto em §8. | §8 |
+| `infrastructure/` (§8) | `docker/`, `kubernetes/`, `helm/` | `infrastructure/keycloak` (realm local). `docker-compose.yml` fica na raiz e usa imagens oficiais sem Dockerfile próprio. Os Dockerfiles das aplicações vêm na Fase 10. Kubernetes/Helm na Fase 10. | — |
+| Testes (§7) | Vitest e Jest | Vitest em todas as aplicações. Integração contra a infraestrutura do Docker Compose. Playwright no E2E. | ADR-0017, ADR-0022 |
+| Autenticação (§29) | OIDC com provedor corporativo (Entra ID preferencial) | OIDC Authorization Code + PKCE, validado com Keycloak local. Login de desenvolvimento proibido em produção. O Entra ID depende de homologação corporativa e não exige mudança de código. | ADR-0018, ADR-0023 |
+| Sessão | — | Sessão server-side opaca no Redis e cookie HttpOnly. Nenhum token do IdP chega ao navegador. | ADR-0018 |
+| Web ↔ API | — | Proxy same-origin `/api/v1/*` no Next.js. A API é a fronteira de segurança. | ADR-0019 |
+| Contratos | — | Schemas Zod compartilhados (`@eah/contracts`) entre web, API e worker. | ADR-0020 |
+| Health (§28) | `/api/v1/health` | `/health/live` e `/health/ready`, sem prefixo, para probes de infraestrutura. | — |
+| REST (§28) | 14 grupos de recursos | `auth`, `me`, `organizations`, `projects`, integrações e conhecimento por projeto (`/projects/:projectId/integrations` e `/knowledge/summary`), `agents`, além de `system` e dos endpoints de demonstração. Os demais entram nas fases correspondentes. | — |
+| Streaming (§28) | SSE com eventos de execução | Transporte SSE e contratos de eventos implementados. Hoje só há uso em demonstração (`/demo/chat`), sem LLM. | ADR-0021 |
+| Object storage (§26, §34) | S3 / MinIO | Adiado para a fase que o exigir (Fase 03). Imagem oficial do MinIO indisponível (BLK-002). | — |
+| Auditoria (§30) | Trilha append-oriented | Tabela append-only (trigger) para login, logout e negações. Fail-open na Fase 01; fail-closed para escritas privilegiadas. | ADR-0024 |
+| ADRs (§38) | ADR-001 a ADR-015 propostas | 0001–0006 e 0015–0024 aceitas. 0007–0014 continuam PROPOSED para as fases futuras. | `docs/adr/README.md` |

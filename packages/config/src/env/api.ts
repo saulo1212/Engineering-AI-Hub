@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   booleanFlag,
+  hostListSchema,
   logLevelSchema,
   nodeEnvSchema,
   originListSchema,
@@ -100,6 +101,11 @@ export const apiEnvSchema = z
       .default('openid profile email'),
     /** Plain-HTTP issuer, for a local identity provider only. Forbidden in production. */
     OIDC_ALLOW_INSECURE_HTTP: booleanFlag(false),
+    /**
+     * Hosts integrations may call (SSRF allowlist, ADR-0025). Add a GitHub Enterprise
+     * host only after approval.
+     */
+    INTEGRATION_ALLOWED_HOSTS: hostListSchema.default(['api.github.com']),
   })
   .superRefine((env, ctx) => {
     if (env.AUTH_MODE === 'dev' && env.NODE_ENV === 'production') {
