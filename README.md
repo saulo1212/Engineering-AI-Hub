@@ -39,12 +39,13 @@ apps/
   worker/     BullMQ — processamento assíncrono
 packages/
   config/     presets TypeScript e validação de ambiente (Zod)
+  connectors/ conectores de integração somente leitura (GitHub), credenciais por referência, HTTP seguro
   contracts/  contratos compartilhados (schemas Zod: API, SSE, jobs, RBAC)
   database/   schema Prisma multi-arquivo, migrations, seed sintético
 docs/         documentação técnica e ADRs
 ```
 
-Os demais pacotes previstos (`ai-core`, `agents`, `connectors`, `knowledge-engine`, `mcp-client`, `observability`, `security`, `ui`) serão criados nas fases em que se tornarem necessários.
+Os demais pacotes previstos (`ai-core`, `agents`, `knowledge-engine`, `mcp-client`, `observability`, `security`, `ui`) serão criados nas fases em que se tornarem necessários.
 
 ## Pré-requisitos
 

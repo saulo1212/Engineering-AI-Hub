@@ -33,6 +33,10 @@ export class AppError extends Error {
     return new AppError('NOT_FOUND', HttpStatus.NOT_FOUND, `${resource} não encontrado.`);
   }
 
+  static conflict(message: string): AppError {
+    return new AppError('CONFLICT', HttpStatus.CONFLICT, message);
+  }
+
   static featureUnavailable(message: string): AppError {
     return new AppError('FEATURE_UNAVAILABLE', HttpStatus.NOT_FOUND, message);
   }

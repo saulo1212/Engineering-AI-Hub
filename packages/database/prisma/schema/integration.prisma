@@ -1,0 +1,238 @@
+// Integration and repository domains (docs/DATA_MODEL.md §11 and §12, ADR-0025).
+// Credentials are stored only as references to a secret provider, never as values.
+
+enum IntegrationProvider {
+  GITHUB
+  GITLAB
+  AZURE_DEVOPS
+  JIRA
+  CONFLUENCE
+  KUBERNETES
+  JENKINS
+  OPENOBSERVE
+  MICROSOFT_TEAMS
+  SLACK
+  CUSTOM
+
+  @@map("integration_provider")
+}
+
+enum IntegrationStatus {
+  NOT_CONFIGURED
+  CONNECTING
+  CONNECTED
+  DISCONNECTED
+  DEGRADED
+  ERROR
+  DISABLED
+
+  @@map("integration_status")
+}
+
+enum AuthenticationType {
+  OAUTH2
+  GITHUB_APP
+  SERVICE_ACCOUNT
+  API_TOKEN
+  API_KEY
+  CLIENT_CREDENTIALS
+  WORKLOAD_IDENTITY
+
+  @@map("authentication_type")
+}
+
+enum IntegrationAccessMode {
+  READ_ONLY
+  APPROVAL_REQUIRED
+
+  @@map("integration_access_mode")
+}
+
+enum SyncType {
+  FULL
+  INCREMENTAL
+  PERMISSIONS
+  DISCOVERY
+
+  @@map("sync_type")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  PARTIAL
+
+  @@map("job_status")
+}
+
+enum RepositoryVisibility {
+  PUBLIC
+  INTERNAL
+  PRIVATE
+
+  @@map("repository_visibility")
+}
+
+/// A configured connection to a corporate tool, owned by an organization.
+/// `lastErrorCode` holds the connector error kind of the last failed check (never
+/// provider messages); it is a documented addition to DATA_MODEL.md §11.1.
+model Integration {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  organizationId     String              @map("organization_id") @db.Uuid
+  provider           IntegrationProvider
+  name               String              @db.VarChar(120)
+  description        String?
+  baseUrl            String?             @map("base_url")
+  authenticationType AuthenticationType  @map("authentication_type")
+  status             IntegrationStatus   @default(NOT_CONFIGURED)
+  configuration      Json                @default("{}")
+  lastHealthCheckAt  DateTime?           @map("last_health_check_at") @db.Timestamptz(6)
+  lastErrorCode      String?             @map("last_error_code") @db.VarChar(64)
+  createdBy          String?             @map("created_by") @db.Uuid
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  organization        Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator             User?                   @relation("IntegrationCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  credentials         IntegrationCredential[]
+  projectIntegrations ProjectIntegration[]
+  resources           IntegrationResource[]
+  syncRuns            IntegrationSyncRun[]
+  repositories        Repository[]
+
+  // Target of composite foreign keys that guarantee same-organization integrity.
+  @@unique([organizationId, id])
+  @@index([organizationId, provider])
+  @@map("integrations")
+}
+
+/// Reference to a protected credential. At most one active (non-revoked) credential
+/// per integration, enforced by a partial unique index created in the migration.
+model IntegrationCredential {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  integrationId   String    @map("integration_id") @db.Uuid
+  secretProvider  String    @map("secret_provider") @db.VarChar(32)
+  secretReference String    @map("secret_reference")
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(6)
+  rotatedAt       DateTime? @map("rotated_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  integration Integration @relation(fields: [integrationId], references: [id], onDelete: Restrict)
+
+  @@index([integrationId])
+  @@map("integration_credentials")
+}
+
+/// Authorizes a project to use an organization integration.
+model ProjectIntegration {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  projectId      String                @map("project_id") @db.Uuid
+  integrationId  String                @map("integration_id") @db.Uuid
+  enabled        Boolean               @default(true)
+  accessMode     IntegrationAccessMode @default(READ_ONLY) @map("access_mode")
+  resourceScope  Json                  @default("{}") @map("resource_scope")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project     Project     @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  integration Integration @relation(fields: [organizationId, integrationId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([projectId, integrationId])
+  @@index([integrationId])
+  @@map("project_integrations")
+}
+
+/// A resource discovered through an integration. Discovery does not grant access.
+model IntegrationResource {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  integrationId    String    @map("integration_id") @db.Uuid
+  externalId       String    @map("external_id") @db.VarChar(255)
+  resourceType     String    @map("resource_type") @db.VarChar(64)
+  name             String    @db.VarChar(255)
+  externalUrl      String?   @map("external_url")
+  metadata         Json      @default("{}")
+  lastDiscoveredAt DateTime? @map("last_discovered_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  integration Integration @relation(fields: [organizationId, integrationId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([integrationId, resourceType, externalId])
+  @@map("integration_resources")
+}
+
+model IntegrationSyncRun {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  integrationId  String    @map("integration_id") @db.Uuid
+  syncType       SyncType  @map("sync_type")
+  status         JobStatus @default(PENDING)
+  processedItems Int       @default(0) @map("processed_items")
+  failedItems    Int       @default(0) @map("failed_items")
+  checkpoint     Json?
+  errorSummary   String?   @map("error_summary")
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project     Project     @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  integration Integration @relation(fields: [organizationId, integrationId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([integrationId, createdAt])
+  @@index([projectId, createdAt])
+  @@map("integration_sync_runs")
+}
+
+/// A repository authorized for a project.
+model Repository {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  organizationId  String               @map("organization_id") @db.Uuid
+  projectId       String               @map("project_id") @db.Uuid
+  integrationId   String               @map("integration_id") @db.Uuid
+  externalId      String               @map("external_id") @db.VarChar(255)
+  name            String               @db.VarChar(255)
+  fullName        String               @map("full_name") @db.VarChar(512)
+  description     String?
+  repositoryUrl   String               @map("repository_url")
+  defaultBranch   String?              @map("default_branch") @db.VarChar(255)
+  primaryLanguage String?              @map("primary_language") @db.VarChar(64)
+  visibility      RepositoryVisibility
+  indexingEnabled Boolean              @default(false) @map("indexing_enabled")
+  lastIndexedAt   DateTime?            @map("last_indexed_at") @db.Timestamptz(6)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project     Project            @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  integration Integration        @relation(fields: [organizationId, integrationId], references: [organizationId, id], onDelete: Restrict)
+  branches    RepositoryBranch[]
+
+  @@unique([projectId, integrationId, externalId])
+  @@index([integrationId])
+  @@map("repositories")
+}
+
+model RepositoryBranch {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  repositoryId         String    @map("repository_id") @db.Uuid
+  name                 String    @db.VarChar(255)
+  headCommitSha        String?   @map("head_commit_sha") @db.VarChar(64)
+  isDefault            Boolean   @default(false) @map("is_default")
+  lastIndexedCommitSha String?   @map("last_indexed_commit_sha") @db.VarChar(64)
+  lastIndexedAt        DateTime? @map("last_indexed_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, name])
+  @@map("repository_branches")
+}

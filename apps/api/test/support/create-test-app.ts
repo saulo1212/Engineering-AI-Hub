@@ -10,8 +10,12 @@ import { loadAppConfig } from '../../src/config/app-config.js';
 import { PrismaService } from '../../src/infrastructure/prisma/prisma.service.js';
 import { SystemQueue } from '../../src/infrastructure/queue/system-queue.js';
 import { RedisService } from '../../src/infrastructure/redis/redis.service.js';
+import { ConnectionRepository } from '../../src/integrations/connections/connection.repository.js';
+import { ConnectorFactory } from '../../src/integrations/connections/connector-factory.js';
 import {
+  FakeConnectorFactory,
   InMemoryAccessRepository,
+  InMemoryConnectionRepository,
   InMemoryIdentityRepository,
   InMemorySessionStore,
   RecordingAuditSink,
@@ -30,6 +34,8 @@ export interface TestApp {
   readonly audit: RecordingAuditSink;
   readonly sessions: InMemorySessionStore;
   readonly jobs: FakeQueueJob[];
+  readonly connections: InMemoryConnectionRepository;
+  readonly connectors: FakeConnectorFactory;
   setDependenciesHealthy(healthy: boolean): void;
 }
 
@@ -57,6 +63,8 @@ export async function createTestApp(overrides: Record<string, string> = {}): Pro
   const audit = new RecordingAuditSink();
   const sessions = new InMemorySessionStore();
   const jobs: FakeQueueJob[] = [];
+  const connections = new InMemoryConnectionRepository();
+  const connectors = new FakeConnectorFactory();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
     .overrideProvider(PrismaService)
@@ -92,6 +100,10 @@ export async function createTestApp(overrides: Record<string, string> = {}): Pro
     .useValue(new InMemoryAccessRepository())
     .overrideProvider(AuditSink)
     .useValue(audit)
+    .overrideProvider(ConnectionRepository)
+    .useValue(connections)
+    .overrideProvider(ConnectorFactory)
+    .useValue(connectors)
     .compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>({
@@ -106,6 +118,8 @@ export async function createTestApp(overrides: Record<string, string> = {}): Pro
     audit,
     sessions,
     jobs,
+    connections,
+    connectors,
     setDependenciesHealthy: (value: boolean) => {
       healthy = value;
     },

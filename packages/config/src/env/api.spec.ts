@@ -89,6 +89,24 @@ describe('apiEnvSchema', () => {
     });
   });
 
+  it('defaults the integration host allowlist to the public GitHub API', () => {
+    expect(parseEnv(apiEnvSchema, validEnv).INTEGRATION_ALLOWED_HOSTS).toEqual(['api.github.com']);
+    expect(
+      parseEnv(apiEnvSchema, {
+        ...validEnv,
+        INTEGRATION_ALLOWED_HOSTS: ' API.github.com , ghe.example.com ',
+      }).INTEGRATION_ALLOWED_HOSTS,
+    ).toEqual(['api.github.com', 'ghe.example.com']);
+  });
+
+  it('rejects IP literals, single-label names and URLs in the integration allowlist', () => {
+    for (const value of ['169.254.169.254', 'localhost', 'https://api.github.com', 'host:8443']) {
+      expect(() =>
+        parseEnv(apiEnvSchema, { ...validEnv, INTEGRATION_ALLOWED_HOSTS: value }),
+      ).toThrow(/INTEGRATION_ALLOWED_HOSTS/);
+    }
+  });
+
   it('rejects origins that contain a path', () => {
     expect(() =>
       parseEnv(apiEnvSchema, { ...validEnv, WEB_ORIGINS: 'http://localhost:3000/app' }),

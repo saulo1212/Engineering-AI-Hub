@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@eah/config": "workspace:*",
+    "@eah/connectors": "workspace:*",
     "@eah/contracts": "workspace:*",
     "@eah/database": "workspace:*",
     "@nestjs/common": "12.6.3",

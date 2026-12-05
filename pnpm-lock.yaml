@@ -185,6 +185,9 @@ importers:
       '@eah/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@eah/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@eah/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -429,6 +432,25 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/connectors:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@eah/config':
+        specifier: workspace:*
+        version: link:../config
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7

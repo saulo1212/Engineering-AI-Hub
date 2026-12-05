@@ -1,4 +1,4 @@
-import type { AuditResult } from '@eah/database';
+import type { AuditResult, Prisma } from '@eah/database';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../infrastructure/prisma/prisma.service.js';
 
@@ -13,6 +13,25 @@ export interface AuditEntry {
   readonly projectId?: string;
   /** Non-sensitive context only. Never credentials, tokens, prompts or personal data. */
   readonly metadata?: Readonly<Record<string, string | number | boolean>>;
+}
+
+/**
+ * Maps an entry to the `audit_events` row. Privileged writes use it inside their own
+ * transaction, so the change and its audit event commit or fail together (fail-closed,
+ * ADR-0024); see `IntegrationConnectionRepository`.
+ */
+export function toAuditEventData(entry: AuditEntry): Prisma.AuditEventUncheckedCreateInput {
+  return {
+    action: entry.action,
+    result: entry.result,
+    resourceType: entry.resourceType,
+    resourceId: entry.resourceId ?? null,
+    correlationId: entry.correlationId,
+    userId: entry.userId ?? null,
+    organizationId: entry.organizationId ?? null,
+    projectId: entry.projectId ?? null,
+    metadata: entry.metadata ?? {},
+  };
 }
 
 /** Port for the append-only audit trail. */
@@ -36,19 +55,7 @@ export class PrismaAuditSink extends AuditSink {
    */
   async record(entry: AuditEntry): Promise<void> {
     try {
-      await this.prisma.client.auditEvent.create({
-        data: {
-          action: entry.action,
-          result: entry.result,
-          resourceType: entry.resourceType,
-          resourceId: entry.resourceId ?? null,
-          correlationId: entry.correlationId,
-          userId: entry.userId ?? null,
-          organizationId: entry.organizationId ?? null,
-          projectId: entry.projectId ?? null,
-          metadata: entry.metadata ?? {},
-        },
-      });
+      await this.prisma.client.auditEvent.create({ data: toAuditEventData(entry) });
     } catch (error) {
       // AuditEntry carries only non-sensitive fields (see `metadata`), so it is safe to log.
       this.logger.error(

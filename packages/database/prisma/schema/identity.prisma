@@ -23,6 +23,7 @@ model User {
   organizationMembers OrganizationMember[]
   projectMembers      ProjectMember[]
   createdProjects     Project[]            @relation("ProjectCreatedBy")
+  createdIntegrations Integration[]        @relation("IntegrationCreatedBy")
   auditEvents         AuditEvent[]
 
   @@unique([email])
