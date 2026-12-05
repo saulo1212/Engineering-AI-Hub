@@ -1,5 +1,6 @@
 'use client';
 
+import '@/lib/zod-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';

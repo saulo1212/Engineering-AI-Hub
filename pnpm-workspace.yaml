@@ -12,3 +12,5 @@ allowBuilds:
 # Same-major patched release; remove once prisma ships a fixed pin.
 overrides:
   "@prisma/config>effect": 3.22.6
+  # GHSA-3924-r96c-gp9w (low): build-time only, via @nestjs/cli. Remove once the CLI pins >=11.0.10.
+  "@nestjs/cli>minimatch": 11.0.10

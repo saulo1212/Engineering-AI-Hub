@@ -20,3 +20,4 @@ Formato: Title, Status, Context, Decision, Alternatives, Consequences (CLAUDE.md
 | [0021](0021-demonstration-mode.md) | Modo demonstração explícito | ACCEPTED |
 | [0022](0022-integration-tests-local-infrastructure.md) | Testes de integração contra a infraestrutura local | ACCEPTED |
 | [0023](0023-oidc-authentication.md) | Autenticação OIDC (Authorization Code + PKCE) com Keycloak local | ACCEPTED |
+| [0024](0024-audit-failure-policy.md) | Política de falha da trilha de auditoria (fail-open na Fase 01; fail-closed para escritas privilegiadas) | ACCEPTED |

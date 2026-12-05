@@ -2,7 +2,7 @@
 
 Plataforma interna de inteligência artificial aplicada à engenharia de software. Conecta agentes especializados (Project Knowledge, Onboarding, Planning, Impact Analyzer e DevOps) ao contexto técnico dos projetos.
 
-> **Estado atual:** Fase 01 — Foundation and UI (em andamento). Nenhum agente de IA está funcional ainda; o modo demonstração exibe dados e respostas **simulados e explicitamente rotulados**. Detalhes em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
+> **Estado atual:** Fase 01 — Foundation and UI concluída; Fase 02 — Integration Engine aprovada ([relatório](docs/reports/phase-01-completion-report.md)). Nenhum agente de IA está funcional ainda; o modo demonstração exibe dados e respostas **simulados e explicitamente rotulados**. Detalhes em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md).
 
 ## Documentação
 

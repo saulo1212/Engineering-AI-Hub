@@ -269,7 +269,7 @@ Responsável por:
 - Validação de critérios de aceite.
 - Identificação de defeitos.
 
-Utilizar Vitest, Jest e Playwright conforme a aplicação.
+Utilizar Vitest, Jest e Playwright conforme a aplicação. No estado atual, todas as aplicações usam Vitest (ADR-0017) e o E2E usa Playwright.
 
 Não considerar uma funcionalidade concluída apenas porque o código compila.
 
@@ -420,7 +420,12 @@ pnpm test
 pnpm build
 ```
 
-Executar testes de integração e E2E quando necessário.
+Executar testes de integração e E2E quando necessário:
+
+```bash
+pnpm test:integration   # requer pnpm infra:up (PostgreSQL, Redis, Keycloak) — ADR-0022
+pnpm test:e2e           # requer pnpm build
+```
 
 Não inventar resultados de validações.
 
