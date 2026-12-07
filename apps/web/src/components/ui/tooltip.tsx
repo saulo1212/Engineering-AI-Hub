@@ -7,6 +7,8 @@ interface TooltipProps {
   readonly content: ReactNode;
   readonly children: ReactNode;
   readonly side?: 'top' | 'right' | 'bottom' | 'left';
+  /** Keeps the trigger mounted but never shows the tooltip (stable DOM, focus preserved). */
+  readonly disabled?: boolean;
 }
 
 export function TooltipProvider({ children }: { readonly children: ReactNode }) {
@@ -14,9 +16,9 @@ export function TooltipProvider({ children }: { readonly children: ReactNode }) 
 }
 
 /** Wraps a focusable trigger. Disabled buttons should be wrapped in a <span tabIndex={0}>. */
-export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
+export function Tooltip({ content, children, side = 'top', disabled = false }: TooltipProps) {
   return (
-    <TooltipPrimitive.Root>
+    <TooltipPrimitive.Root {...(disabled ? { open: false } : {})}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content

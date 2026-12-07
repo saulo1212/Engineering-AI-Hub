@@ -84,3 +84,25 @@ export async function apiGet<TSchema extends z.ZodType>(
 export async function apiPost(path: string, body: unknown): Promise<Response> {
   return apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
 }
+
+/** Sends a write request and validates the JSON response against the shared contract. */
+export async function apiSend<TSchema extends z.ZodType>(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  schema: TSchema,
+  body?: unknown,
+): Promise<z.output<TSchema>> {
+  const response = await apiFetch(
+    path,
+    body === undefined ? { method } : { method, body: JSON.stringify(body) },
+  );
+  const parsed = schema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) {
+    throw new ApiError(
+      response.status,
+      'INVALID_RESPONSE',
+      'Resposta da API em formato inesperado.',
+    );
+  }
+  return parsed.data;
+}
