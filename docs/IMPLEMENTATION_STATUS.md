@@ -6,15 +6,15 @@
 |---|---|
 | Project | Engineering AI Hub |
 | Document | Implementation Status |
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | Project Status | In Progress |
 | Current Phase | Phase 02 — Integration Engine |
 | Current Sprint | Sprint 02 — In Progress |
-| Last Updated | 2026-12-05 |
+| Last Updated | 2026-12-07 |
 | Development Agent | Claude Code |
 | Architecture | Modular Monolith |
 | Repository Strategy | Monorepo |
-| Overall Progress | Phase 01: COMPLETED (140/140) · Phase 02: 30% (16/53 tarefas validadas; 11 implementadas aguardando validação real) |
+| Overall Progress | Phase 01: COMPLETED (140/140) · Phase 02: 45% (24/53 tarefas validadas; 12 implementadas aguardando validação real) |
 
 Este documento representa o estado persistente da implementação do Engineering AI Hub.
 
@@ -89,6 +89,8 @@ Fase 02 — Integration Engine, em andamento desde 2026-12-05. Decisões do resp
 
 - O incremento 1 (pacote `@eah/connectors` com o conector GitHub) está implementado e testado com a API simulada.
 - O incremento 2 (modelo de dados de integração e repositório, API de gestão de conexões com auditoria fail-closed; ADR-0026) está implementado e validado com testes HTTP e de integração contra PostgreSQL.
+- O incremento 3 (descoberta, seleção de repositórios e sincronização incremental no worker pela fila `integration-sync`; ADR-0027) está implementado e validado com provedor simulado, PostgreSQL e Redis reais. A chamada real ao GitHub continua dependendo de BLK-003.
+- O incremento 4 (UI de configuração de integrações: criação de conexão por referência de credencial, página de detalhes com teste, credencial, habilitação, seleção de repositórios e execuções de sincronização; componentes Input, Dialog e notificações) está implementado e validado com testes de componente e E2E com a API simulada.
 
 ### Current Blockers
 
@@ -97,7 +99,7 @@ Nenhum. BLK-002 (object storage) foi adiado para a Fase 03 por decisão do respo
 ### Next Action
 
 - Validar o conector contra um repositório GitHub sandbox (P02-049). Exige do responsável um repositório com dados sintéticos e um PAT fine-grained somente leitura.
-- Incremento 3: descoberta e sincronização de repositórios no worker (P02-013, 017, 038, 039) e UI de configuração (P02-036, 043–046).
+- Restante da Fase 02 a decidir com o responsável: MCP (P02-023…034), Azure DevOps (P02-018), GitLab (P02-019), Jira (P02-022) e o fechamento (P02-053).
 
 ---
 
@@ -106,7 +108,7 @@ Nenhum. BLK-002 (object storage) foi adiado para a Fase 03 por decisão do respo
 | Phase | Description | Status | Progress |
 |---|---|---|---|
 | 01 | Foundation and UI | COMPLETED | 100% (140/140 tarefas aplicáveis validadas; 7 adiadas para as Fases 02–04) |
-| 02 | Integration Engine | IN_PROGRESS | 30% (16/53 tarefas validadas) |
+| 02 | Integration Engine | IN_PROGRESS | 45% (24/53 tarefas validadas) |
 | 03 | Knowledge Engine | NOT_STARTED | 0% |
 | 04 | Project Knowledge Agent | NOT_STARTED | 0% |
 | 05 | Onboarding Agent | NOT_STARTED | 0% |
@@ -387,11 +389,11 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 ### 7A.2. Git Integration (Epic 02)
 
 - [ ] P02-012 — GitHub: approved authentication — IMPLEMENTED (token Bearer por requisição; PAT fine-grained somente leitura no sandbox).
-- [ ] P02-013 — GitHub: discover authorized repositories — IMPLEMENTED.
+- [ ] P02-013 — GitHub: discover authorized repositories — IMPLEMENTED (descoberta no worker, persistida em `integration_resources`; validação real pendente, P02-049).
 - [ ] P02-014 — GitHub: read branches — IMPLEMENTED.
 - [ ] P02-015 — GitHub: read files — IMPLEMENTED (texto até 1 MB; binários e diretórios recusados).
 - [ ] P02-016 — GitHub: read commit metadata — IMPLEMENTED.
-- [ ] P02-017 — GitHub: incremental synchronization — NOT_STARTED (a árvore já é resolvida para um SHA imutável).
+- [ ] P02-017 — GitHub: incremental synchronization — IMPLEMENTED (metadados e HEAD das branches dos repositórios selecionados, com checkpoint e retries; conteúdo na Fase 03; validação real pendente, P02-049).
 - [ ] P02-018 — Azure DevOps Repositories adapter — NOT_STARTED (depois do GitHub; exige organização sandbox).
 - [ ] P02-019 — GitLab adapter definition — NOT_STARTED.
 - [ ] P02-049 — Validate the GitHub connector against an authorized sandbox repository — BLOCKED (BLK-003: repositório sandbox e PAT do responsável).
@@ -420,11 +422,11 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 ### 7A.5. Integration Management (Epic 05)
 
 - [x] P02-035 — Persist integration configuration (`POST /projects/:projectId/integrations/connections`).
-- [ ] P02-036 — Implement integration configuration interface — NOT_STARTED (inclui P01-071).
+- [x] P02-036 — Implement integration configuration interface (catálogo com conexões configuradas, criação de conexão GitHub e página `/integrations/connections/[connectionId]`; inclui P01-071).
 - [ ] P02-037 — Implement connection testing — IMPLEMENTED (`POST …/:id/test`, 30 s, 10/min; testado com conector simulado; chamada real bloqueada por BLK-003).
-- [ ] P02-038 — Implement resource selection — NOT_STARTED.
-- [ ] P02-039 — Implement synchronization status — NOT_STARTED.
-- [ ] P02-040 — Implement integration error reporting — IMPLEMENTED (API: `status` ERROR + `lastErrorCode`; exibição na UI com P02-036).
+- [x] P02-038 — Implement resource selection (`PUT …/:id/repositories` a partir dos recursos descobertos, auditado fail-closed; a UI fica para P02-036).
+- [x] P02-039 — Implement synchronization status (`integration_sync_runs`: `POST …/:id/sync`, `GET …/:id/sync-runs` e `lastSyncAt` no catálogo; worker validado contra PostgreSQL e Redis reais; a UI fica para P02-036).
+- [x] P02-040 — Implement integration error reporting (API: `status` ERROR + `lastErrorCode`; UI: mensagens por tipo de erro do conector, sem texto do provedor).
 - [x] P02-041 — Implement integration disabling (`POST …/:id/disable` e `…/enable`; conexão desabilitada não é testada).
 - [x] P02-042 — Implement credential revocation handling (`PUT`/`DELETE …/:id/credential`; histórico preservado; resultado de teste com credencial antiga descartado).
 - [x] P02-048 — Integration data model and migration (Integration, IntegrationCredential, ProjectIntegration, IntegrationResource, IntegrationSyncRun, Repository, RepositoryBranch; migrations `20261205171220` e `20261205180000`).
@@ -432,10 +434,10 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 
 ### 7A.6. Carried over from Phase 01
 
-- [ ] P02-043 — Shared input component (P01-030) — NOT_STARTED.
-- [ ] P02-044 — Dialog component (P01-032) — NOT_STARTED.
-- [ ] P02-045 — Notification components (P01-038) — NOT_STARTED.
-- [ ] P02-046 — Integration details (P01-072) — NOT_STARTED.
+- [x] P02-043 — Shared input component (P01-030): `Input`, `Textarea`, `Label` e `Field` com `aria-invalid`/`aria-describedby`.
+- [x] P02-044 — Dialog component (P01-032): Radix Dialog com foco preso, Escape e título rotulado.
+- [x] P02-045 — Notification components (P01-038): `Toaster` (Radix Toast) e `useNotificationStore` (Zustand, no máximo 3 visíveis). O botão de notificações do cabeçalho continua indisponível: não há central de notificações persistidas.
+- [x] P02-046 — Integration details (P01-072): status, último erro, credencial (somente o nome da referência), repositórios em uso e execuções.
 - [ ] P02-053 — Phase 02 closure: security review, acceptance criteria, completion report — NOT_STARTED.
 
 ---
@@ -445,8 +447,8 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 | Application | Technology | Status | Validation |
 |---|---|---|---|
 | apps/web | Next.js 16.5 | IMPLEMENTED | typecheck, 18 testes, build, 16 E2E (API mockada; headers e CSP) |
-| apps/api | NestJS 12.6 | IMPLEMENTED | typecheck, 66 testes unitários/HTTP, 34 de integração (PostgreSQL, Redis, Keycloak), build |
-| apps/worker | Node.js / BullMQ 6 | IMPLEMENTED | typecheck, 10 testes unitários, 6 de integração (Redis real), build |
+| apps/api | NestJS 12.6 | IMPLEMENTED | typecheck, 83 testes unitários/HTTP, 48 de integração (PostgreSQL, Redis, Keycloak), build |
+| apps/worker | Node.js / BullMQ 6 | IMPLEMENTED | typecheck, 27 testes unitários, 11 de integração (Redis e PostgreSQL reais), build; filas `system` e `integration-sync` |
 
 ---
 
@@ -456,8 +458,8 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 |---|---|---|
 | packages/ui | Shared UI components | DEFERRED — um único consumidor; componentes em `apps/web/src/components/ui` (ADR-0002) |
 | packages/database | Prisma and database access | VALIDATED — migration e seed aplicados; testes de integração (ADR-0022) |
-| packages/contracts | Shared contracts | VALIDATED — 25 testes |
-| packages/config | Shared configuration | VALIDATED — 10 testes |
+| packages/contracts | Shared contracts | VALIDATED — 34 testes |
+| packages/config | Shared configuration | VALIDATED — 15 testes |
 | packages/ai-core | AI abstractions | NOT_STARTED (Fase 04) |
 | packages/agents | Functional agents | NOT_STARTED (Fases 04–08) |
 | packages/connectors | Corporate integrations | IMPLEMENTED — contratos, `HttpClient`, credenciais, política de conteúdo, registro e conector GitHub; 38 testes (API simulada); validação real pendente (P02-049) |
@@ -508,7 +510,7 @@ Nenhuma chamada a LLM existe no código. O chat de demonstração é um roteiro 
 
 | Integration | Authentication | Connection | Synchronization | Production Approved |
 |---|---|---|---|---|
-| GitHub | IMPLEMENTED (referência `env:EAH_SECRET_*`; validação real em BLK-003) | IMPLEMENTED (teste de conexão via API) | NOT_STARTED | No |
+| GitHub | IMPLEMENTED (referência `env:EAH_SECRET_*`; validação real em BLK-003) | IMPLEMENTED (teste de conexão via API) | IMPLEMENTED (descoberta e incremental no worker, manual; ADR-0027) | No |
 | GitLab | Pending | NOT_STARTED | NOT_STARTED | No |
 | Azure DevOps | Pending | NOT_STARTED | NOT_STARTED | No |
 | Jira | Pending | NOT_STARTED | NOT_STARTED | No |
@@ -519,7 +521,7 @@ Nenhuma chamada a LLM existe no código. O chat de demonstração é um roteiro 
 | Microsoft Teams | Pending | NOT_STARTED | Pending | No |
 | Slack | Pending | NOT_STARTED | Pending | No |
 
-A interface lista 8 provedores do catálogo (`INTEGRATION_CATALOG`). Em modo demonstração alguns aparecem como `SIMULATED`, o que **não** representa conexão. Desde o incremento 2, conexões GitHub configuradas aparecem no catálogo como `CONNECTED` ou `ERROR`, conforme o último teste. Nenhuma conexão real foi testada até o fim de BLK-003.
+A interface lista 8 provedores do catálogo (`INTEGRATION_CATALOG`). Em modo demonstração alguns aparecem como `SIMULATED`, o que **não** representa conexão. Desde o incremento 2, conexões GitHub configuradas aparecem no catálogo como `CONNECTED` ou `ERROR`, conforme o último teste. Desde o incremento 3, `lastSyncAt` mostra a última sincronização concluída. Nenhuma conexão real foi testada até o fim de BLK-003.
 
 ### Integration Rules
 
@@ -633,6 +635,7 @@ Nenhum componente implementado.
 | `20261204000000_init_identity_organization_rbac` | Extensão `vector`; enums; `users`, `organizations`, `organization_members`, `projects`, `project_members`, `permissions`, `roles`, `role_permissions`, `role_assignments`, `audit_events`; índice único parcial `roles_system_code_key`; trigger append-only em `audit_events` | APPLIED (local, `prisma migrate deploy`) | 2026-12-04 |
 | `20261205171220_integration_repository_domain` | Aditiva: 7 enums; `integrations`, `integration_credentials`, `project_integrations`, `integration_resources`, `integration_sync_runs`, `repositories`, `repository_branches`; FKs compostas por organização; índice único parcial de credencial ativa; CHECKs | APPLIED (local e banco `_test`) | 2026-12-05 |
 | `20261205180000_fix_credential_reference_check` | Corrige a CHECK de `secret_reference` (`{1,256}` excede o limite de repetição 255 do PostgreSQL e rejeitava todo insert) | APPLIED (local e banco `_test`) | 2026-12-05 |
+| `20261205200000_integration_sync_active_run` | Aditiva: índice único parcial `integration_sync_runs_active_key` (uma execução `PENDING`/`RUNNING` por projeto e integração) e CHECK de contadores não negativos | APPLIED (local e banco `_test`) | 2026-12-05 |
 
 ### Schema Changes
 
@@ -741,8 +744,8 @@ Todos os controles deverão respeitar `docs/SECURITY.md`.
 | Permissions | IMPLEMENTED (cálculo de permissões efetivas) | Unit + HTTP | ADR-0015 |
 | Agents | IMPLEMENTED (catálogo) | HTTP | Swagger |
 | Conversations | NOT_STARTED (somente chat demo SSE) | HTTP (SSE demo) | Swagger |
-| Integrations | IMPLEMENTED (catálogo por projeto) | HTTP | Swagger |
-| Repositories | NOT_STARTED | — | — |
+| Integrations | IMPLEMENTED (catálogo por projeto, conexões, sincronização) | HTTP + integração (PostgreSQL) | Swagger, ADR-0026/0027 |
+| Repositories | IMPLEMENTED (seleção e leitura por conexão: `…/connections/:id/repositories`) | HTTP + integração (PostgreSQL) | Swagger, ADR-0027 |
 | Knowledge | IMPLEMENTED (resumo demo/live) | HTTP | Swagger |
 | Executions | NOT_STARTED | — | — |
 | Approvals | NOT_STARTED | — | — |
@@ -761,7 +764,8 @@ Todos os controles deverão respeitar `docs/SECURITY.md`.
 | Agents | IMPLEMENTED | Unit (AgentCard) | Pending |
 | Conversations | PLACEHOLDER ("planejado", Fase 04) | — | — |
 | Projects | IMPLEMENTED | — | Pending |
-| Integrations | IMPLEMENTED (catálogo) | Unit + E2E | Pending |
+| Integrations | IMPLEMENTED (catálogo, conexões configuradas, criação de conexão) | Unit + E2E | Pending |
+| Integration details | IMPLEMENTED (`/integrations/connections/[connectionId]`) | Unit + E2E | Pending |
 | Knowledge | PLACEHOLDER (Fase 03) | — | — |
 | History | PLACEHOLDER (Fase 04) | — | — |
 | Administration | PLACEHOLDER | — | — |
@@ -796,12 +800,12 @@ Diferenças intencionais em relação à referência: o banner de modo demonstra
 
 | Validation | Command | Result | Last Execution |
 |---|---|---|---|
-| Lint | `pnpm lint` | PASSED (exit 0; 243 arquivos) | 2026-12-05 |
-| Typecheck | `pnpm typecheck` | PASSED (exit 0; 9/9 tasks) | 2026-12-05 |
-| Unit + HTTP Tests | `pnpm test` | PASSED (exit 0; 129/129) | 2026-12-05 |
-| Integration Tests (PostgreSQL/Redis/Keycloak) | `pnpm test:integration` | PASSED (exit 0; 40/40: API 34, worker 6) | 2026-12-05 |
-| E2E Tests | `playwright test` (web, build de produção) | PASSED (16/16) | 2026-12-05 |
-| Build | `pnpm build` | PASSED (exit 0; 6/6 tasks) | 2026-12-05 |
+| Lint | `pnpm lint` | PASSED (exit 0; 288 arquivos) | 2026-12-05 |
+| Typecheck | `pnpm typecheck` | PASSED (exit 0; 11/11 tasks) | 2026-12-05 |
+| Unit + HTTP Tests | `pnpm test` | PASSED (exit 0; 215/215) | 2026-12-05 |
+| Integration Tests (PostgreSQL/Redis/Keycloak) | `pnpm test:integration` | PASSED (exit 0; 59/59: API 48, worker 11) | 2026-12-05 |
+| E2E Tests | `playwright test` (web, build de produção) | PASSED (16/16; última execução na Session 003, web inalterada desde então) | 2026-12-05 |
+| Build | `pnpm build` | PASSED (exit 0; 7/7 tasks) | 2026-12-05 |
 | Dependency Audit | `pnpm audit` | PASSED — "No known vulnerabilities found" (após override do minimatch, ver seção 25) | 2026-12-05 |
 | Security Review | revisão manual + testes | PASSED com ressalvas (P01-144; `docs/security/phase-01-security-review.md`) | 2026-12-05 |
 
@@ -809,15 +813,15 @@ Diferenças intencionais em relação à referência: o banner de modo demonstra
 
 | Metric | Current Value |
 |---|---|
-| Total Tests | 185 (129 Vitest unitários/HTTP + 40 Vitest integração + 16 Playwright) |
-| Passed Tests | 185 (todos executados em 2026-12-05) |
+| Total Tests | 290 (215 Vitest unitários/HTTP + 59 Vitest integração + 16 Playwright) |
+| Passed Tests | 290 (Vitest executado em 2026-12-05 no incremento 3; Playwright na Session 003) |
 | Failed Tests | 0 |
 | Skipped Tests | 0 |
 | Unit Test Coverage | Not measured |
 | Integration Test Coverage | Not measured |
 | E2E Scenarios | 8 cenários × 2 projetos (desktop, mobile) |
 
-Distribuição Vitest (unitários/HTTP): `@eah/api` 66 · `@eah/contracts` 25 · `@eah/web` 18 · `@eah/config` 10 · `@eah/worker` 10.
+Distribuição Vitest (unitários/HTTP): `@eah/api` 83 · `@eah/connectors` 38 · `@eah/contracts` 34 · `@eah/worker` 27 · `@eah/web` 18 · `@eah/config` 15.
 
 ### Validation Evidence
 
@@ -867,6 +871,7 @@ Distribuição Vitest (unitários/HTTP): `@eah/api` 66 · `@eah/contracts` 25 ·
 | ADR-0024 | Audit failure policy (fail-open in Phase 01; fail-closed for privileged writes) | ACCEPTED |
 | ADR-0025 | Connector foundation: contracts, credential references, safe HTTP, GitHub first | ACCEPTED |
 | ADR-0026 | Integration connection management and fail-closed audit | ACCEPTED |
+| ADR-0027 | Integration discovery, repository selection and synchronization in the worker | ACCEPTED |
 
 Os arquivos dos ADRs ACCEPTED estão em `docs/adr/`. Os PROPOSED serão escritos nas fases correspondentes.
 
@@ -924,6 +929,7 @@ As versões estão fixadas (sem `^`) nos manifests e consolidadas em `docs/adr/0
 | 2026-12-04 | quay.io/keycloak/keycloak (compose) | 26.8.2 | Added | IdP OIDC local com realm sintético (ADR-0023) |
 | 2026-12-04 | effect (transitiva de `@prisma/config`) | 3.20.0 → 3.22.6 | Override | GHSA-7589-6fvf-x4pw (ReDoS, high); mesma major |
 | 2026-12-05 | minimatch (transitiva de `@nestjs/cli`) | 11.0.9 → 11.0.10 | Override | GHSA-3924-r96c-gp9w (low; só build); mesma major |
+| 2026-12-05 | `@eah/connectors`, `@eah/database` e zod 4.6.7 (apps/worker) | workspace / 4.6.7 | Added | Sincronização no worker (ADR-0027); zod na mesma versão da API |
 | 2026-12-04 | vitest em `packages/database` | — | Removed | Pacote sem testes; dependência não utilizada |
 | 2026-12-04 | @nestjs/observe | — | Not adopted | Telemetria SaaS externa não homologada (ADR-0004) |
 | 2026-12-04 | @scarf/scarf, msgpackr-extract | — | Install scripts denied | Telemetria / binário opcional (`allowBuilds`) |
@@ -994,6 +1000,8 @@ Não ocultar bloqueios através de implementações simuladas.
 | TD-014 | Armazenamento do throttler em memória (por instância) | Limites não compartilhados entre réplicas | LOW | 10 | OPEN |
 | TD-015 | API do GitHub fixada na versão `2022-11-28` | A versão perde suporte em 2028-03-10 | LOW | antes de 2028-03 | OPEN — revisar as mudanças incompatíveis da `2026-03-10` |
 | TD-016 | Conexões são geridas por rota de projeto; não há administração organizacional nem compartilhamento de uma integração entre projetos | Integrações duplicadas por projeto; sem visão consolidada para `ORGANIZATION_ADMIN` | MEDIUM | Fase 02 (UI) ou Fase 10 | OPEN (ADR-0026) |
+| TD-017 | Sincronização só manual: sem agendamento periódico nem webhooks do GitHub | Dados de repositório desatualizados até a próxima execução manual | MEDIUM | 03 (indexação incremental) ou 10 | OPEN (ADR-0027) — exige validação real (BLK-003), orçamento de rate limit e, para webhooks, URL pública aprovada |
+| TD-018 | Limites fixos de sincronização: 1.000 repositórios na descoberta, 100 branches por repositório | Contas maiores têm descoberta truncada (sem remoção de recursos) e branches parciais | LOW | 03 | OPEN (ADR-0027) — paginação por checkpoint se o piloto exigir |
 
 Todo débito técnico deverá possuir justificativa.
 
@@ -1104,9 +1112,10 @@ Na Session 002: P01-119 validada manualmente; P01-125, P01-111, P01-112 e P01-09
 
 ### Immediate
 
-1. Iniciar a Fase 02 (aprovada em 2026-12-05), com as decisões abaixo.
-2. Decidir o provedor de CI (TD-002: GitHub Actions × Azure DevOps).
-3. Validar a entrega de SIGTERM ao worker em Linux (ISSUE-005), junto com o CI.
+1. BLK-003: validar o conector, a descoberta e a sincronização contra o repositório GitHub sandbox (P02-049), agora também pela UI.
+2. Definir com o responsável o próximo incremento da Fase 02 (MCP, Azure DevOps, GitLab ou Jira) e o escopo do fechamento (P02-053).
+3. Decidir o provedor de CI (TD-002: GitHub Actions × Azure DevOps).
+4. Validar a entrega de SIGTERM ao worker em Linux (ISSUE-005), junto com o CI.
 
 ### After Approval (Phase 02)
 
@@ -1528,6 +1537,76 @@ ADR-0025 (ACCEPTED). A documentação oficial do GitHub REST foi consultada para
 | `pnpm test:integration` | PASSED | api 42 (8 novos, PostgreSQL real), worker 6 |
 | `pnpm build` | PASSED | 7/7 |
 | E2E (Playwright) | NOT RUN | a web não mudou, e a suíte E2E usa a API mockada |
+
+#### Increment 3 — Discovery, repository selection and synchronization
+
+- **Validadas com testes:** P02-038 e P02-039 (API, worker, PostgreSQL e Redis reais; a UI fica para P02-036).
+- **Implementadas, aguardando validação real (BLK-003):** P02-013 (descoberta persistida) e P02-017 (sincronização incremental de metadados e branches).
+- **Decisões:** ADR-0027 (ACCEPTED). Pontos principais:
+  - fila `integration-sync`, com job que só carrega identificadores;
+  - uma execução ativa por projeto e conexão (índice parcial);
+  - revalidação no worker antes de chamar o provedor;
+  - checkpoint por repositório;
+  - sincronização manual (TD-017).
+- **Migration aplicada (aditiva):** `20261205200000_integration_sync_active_run`.
+- **Arquivos:**
+  - `packages/contracts/src/integration-sync.ts` (+ spec) e `jobs.ts` (fila, payload e opções do job);
+  - `packages/config/src/env/worker.ts` (+ spec): `DATABASE_URL` e `INTEGRATION_ALLOWED_HOSTS`;
+  - `apps/api/src/integrations/sync/`: `sync.repository.ts`, `sync.service.ts` e `sync.controller.ts`;
+  - `apps/api/src/infrastructure/queue/integration-sync-queue.ts`;
+  - `apps/api/src/integrations/integrations.controller.ts`: `lastSyncAt` real;
+  - `apps/api/src/common/errors/app-error.ts`: `serviceUnavailable`;
+  - `apps/worker/src/sync/`: `sync-store.ts`, `prisma-sync-store.ts`, `sync-processor.ts` (+ spec) e `sync-job-handler.ts`;
+  - `apps/worker/src/main.ts`: segundo worker e cliente Prisma;
+  - testes: `apps/api/test/integration-sync.e2e-spec.ts`, `apps/api/test/support/sync-fakes.ts`, `apps/api/test/integration/sync-repository.integration.spec.ts` e `apps/worker/test/integration/` (`global-setup.ts`, `support/test-database.ts`, `sync-store.integration.spec.ts`);
+  - docs: ADR-0027, `DATA_MODEL.md` §11.6, `TESTING.md` e `.env.example`.
+- **Smoke do worker real:** o `apps/worker/dist/main.js` rodou contra o banco `_test` e o Redis DB 15, com uma referência de credencial não definida.
+  - As duas filas ficaram prontas.
+  - A execução terminou `FAILED` (`configuration`) e a conexão ficou `ERROR` (`configuration`), sem chamada externa.
+  - O nome da referência não apareceu nos logs.
+- **Validação:**
+
+| Command | Result | Details |
+|---|---|---|
+| `pnpm lint` | PASSED | 288 arquivos |
+| `pnpm typecheck` | PASSED | 11/11 tarefas |
+| `pnpm test` | PASSED | api 83 (8 novos), worker 27 (17 novos), contracts 34 (4 novos), config 15 (3 novos), connectors 38, web 18 |
+| `pnpm test:integration` | PASSED | api 48 (6 novos, PostgreSQL real), worker 11 (5 novos, PostgreSQL e Redis reais) |
+| `pnpm build` | PASSED | 7/7 |
+| E2E (Playwright) | NOT RUN | a web não mudou, e a suíte E2E usa a API mockada |
+
+### Session 005 — Phase 02 Increment 4: Integration Configuration UI
+
+- **Date:** 2026-12-07
+- **Phase:** 02 — Integration Engine
+- **Scope:** P02-036, 040 (UI), 043, 044, 045 e 046. Sem mudanças na API, no worker, no banco ou em dependências.
+- **Validadas com testes:** P02-036, 040, 043, 044, 045 e 046.
+- **Decisões (sem ADR; seguem padrões existentes):**
+  - O navegador só manipula o **nome** da referência de credencial (`EAH_SECRET_*`), validado com o mesmo schema do contrato; o formulário rejeita valores fora do padrão antes de chamar a API.
+  - Ações de escrita ficam visíveis e indisponíveis (`aria-disabled` + tooltip com o motivo) quando falta permissão (`integration.configure`/`integration.synchronize`), a integração está desabilitada ou sem credencial. A API continua sendo a autoridade.
+  - `PermissionButton` mantém o mesmo elemento com e sem motivo de indisponibilidade, para não perder o foco do teclado.
+  - Erros do conector aparecem como mensagens por tipo (`authentication`, `rate_limited`…); o texto do provedor nunca chega ao navegador.
+  - Execuções pendentes ou em andamento são consultadas a cada 3 s; ao terminar, conexão, repositórios e catálogo são recarregados.
+  - Revogar a credencial exige confirmação em diálogo.
+- **Arquivos:**
+  - UI compartilhada: `apps/web/src/components/ui/{input,dialog,toaster}.tsx`, `tooltip.tsx` (`disabled`), `stores/notification-store.ts` (+ teste), `app/providers.tsx`;
+  - API client: `apiSend` em `lib/api-client.ts`; hooks em `hooks/use-integration-connections.ts`;
+  - integrações: `components/integrations/{integration-catalog,create-connection-dialog,connection-detail,credential-dialogs,credential-reference-hint,repository-selection,sync-runs-panel,permission-button,connection-presentation}.tsx|ts`;
+  - rota: `app/(platform)/integrations/connections/[connectionId]/page.tsx`;
+  - testes: `create-connection-dialog.test.tsx`, `connection-detail.test.tsx`, `src/test/{fetch-routes,integration-fixtures}.ts`, `e2e/integrations.spec.ts`, `e2e/support/mock-api.ts` (`mockProject`).
+- **Validação:**
+
+| Command | Result | Details |
+|---|---|---|
+| `pnpm lint` | PASSED | 308 arquivos |
+| `pnpm typecheck` | PASSED | 11/11 tarefas |
+| `pnpm test` | PASSED | web 30 (12 novos); demais pacotes inalterados (api 83, worker 27, contracts 34, config 15, connectors 38) |
+| `pnpm build` | PASSED | 7/7; nova rota dinâmica `/integrations/connections/[connectionId]` |
+| E2E (Playwright) | PASSED | 20/20 (desktop e mobile), 4 novos: criação de conexão e ação indisponível sem permissão; API simulada |
+| `pnpm test:integration` | NOT RUN | sem mudança em API, worker ou banco |
+
+- **Pendências:** revisão visual das telas novas contra a referência e auditoria WCAG AA (já pendente na seção 21); validação real com o GitHub sandbox (BLK-003).
+- **Observação:** o incremento 3 continua sem commit no branch `feat/phase-02-integration-engine`, junto com este incremento.
 
 ---
 

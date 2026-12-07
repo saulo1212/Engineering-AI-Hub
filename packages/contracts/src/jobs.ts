@@ -3,10 +3,13 @@ import { uuidSchema } from './common.js';
 
 export const QUEUE_NAMES = {
   system: 'system',
+  /** Integration discovery and synchronization (docs/DATA_MODEL.md §31). */
+  integrationSync: 'integration-sync',
 } as const;
 
 export const JOB_NAMES = {
   demoEcho: 'demo.echo',
+  integrationSync: 'integration.sync',
 } as const;
 
 /** Every job carries the identity and correlation context it was created with. */
@@ -48,10 +51,30 @@ export const demoJobStatusResponseSchema = z.object({
 });
 export type DemoJobStatusResponse = z.infer<typeof demoJobStatusResponseSchema>;
 
+/**
+ * Synchronization job. The payload only points to the persisted sync run: the worker
+ * reloads and revalidates everything else (credentials never travel in jobs).
+ */
+export const integrationSyncJobPayloadSchema = jobContextSchema.extend({
+  syncRunId: uuidSchema,
+  organizationId: uuidSchema,
+  projectId: uuidSchema,
+  integrationId: uuidSchema,
+});
+export type IntegrationSyncJobPayload = z.infer<typeof integrationSyncJobPayloadSchema>;
+
 /** Default retry policy for background jobs: bounded attempts with exponential backoff. */
 export const DEFAULT_JOB_OPTIONS = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 1000 },
+  removeOnComplete: { age: 24 * 3600, count: 1000 },
+  removeOnFail: { age: 7 * 24 * 3600 },
+} as const;
+
+/** Sync jobs call rate-limited providers: fewer, slower retries. The job id is the run id. */
+export const INTEGRATION_SYNC_JOB_OPTIONS = {
+  attempts: 3,
+  backoff: { type: 'exponential', delay: 15_000 },
   removeOnComplete: { age: 24 * 3600, count: 1000 },
   removeOnFail: { age: 7 * 24 * 3600 },
 } as const;

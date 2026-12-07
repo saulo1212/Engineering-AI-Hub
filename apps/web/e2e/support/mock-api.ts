@@ -5,6 +5,30 @@ export const PROJECT_ID = '0190a000-0000-7000-8000-000000000021';
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
+const MEMBER_PERMISSIONS = [
+  'agent.execute',
+  'conversation.create',
+  'conversation.read',
+  'integration.read',
+  'knowledge.read',
+  'project.read',
+  'repository.read',
+];
+
+/** The synthetic project, with the member permissions plus any extra ones. */
+export function mockProject(extraPermissions: readonly string[] = []) {
+  return {
+    id: PROJECT_ID,
+    organizationId: '0190a000-0000-7000-8000-000000000001',
+    name: 'Sites Diag',
+    slug: 'sites-diag',
+    description: 'Projeto de demonstração (dados sintéticos)',
+    status: 'ACTIVE',
+    defaultBranch: 'main',
+    permissions: [...MEMBER_PERMISSIONS, ...extraPermissions],
+  };
+}
+
 const responses: Record<string, unknown> = {
   '/api/v1/system/info': {
     name: 'Engineering AI Hub',
@@ -67,28 +91,7 @@ const responses: Record<string, unknown> = {
       },
     ],
   },
-  '/api/v1/projects': {
-    items: [
-      {
-        id: PROJECT_ID,
-        organizationId: '0190a000-0000-7000-8000-000000000001',
-        name: 'Sites Diag',
-        slug: 'sites-diag',
-        description: 'Projeto de demonstração (dados sintéticos)',
-        status: 'ACTIVE',
-        defaultBranch: 'main',
-        permissions: [
-          'agent.execute',
-          'conversation.create',
-          'conversation.read',
-          'integration.read',
-          'knowledge.read',
-          'project.read',
-          'repository.read',
-        ],
-      },
-    ],
-  },
+  '/api/v1/projects': { items: [mockProject()] },
   [`/api/v1/projects/${PROJECT_ID}/integrations`]: {
     mode: 'demo',
     items: [
@@ -110,6 +113,7 @@ const responses: Record<string, unknown> = {
       plannedPhase: 2,
     })),
   },
+  [`/api/v1/projects/${PROJECT_ID}/integrations/connections`]: { items: [] },
   [`/api/v1/projects/${PROJECT_ID}/knowledge/summary`]: {
     mode: 'demo',
     projectId: PROJECT_ID,

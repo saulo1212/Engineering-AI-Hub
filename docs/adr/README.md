@@ -23,3 +23,4 @@ Formato: Title, Status, Context, Decision, Alternatives, Consequences (CLAUDE.md
 | [0024](0024-audit-failure-policy.md) | Política de falha da trilha de auditoria (fail-open na Fase 01; fail-closed para escritas privilegiadas) | ACCEPTED |
 | [0025](0025-connector-foundation.md) | Fundação dos conectores: contrato, credenciais por referência, HTTP seguro, GitHub primeiro | ACCEPTED |
 | [0026](0026-integration-connection-management.md) | Gestão de conexões de integração por projeto e auditoria fail-closed na mesma transação | ACCEPTED |
+| [0027](0027-integration-discovery-and-synchronization.md) | Descoberta, seleção de repositórios e sincronização incremental no worker (fila `integration-sync`) | ACCEPTED |
