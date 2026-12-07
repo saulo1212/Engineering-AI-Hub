@@ -16,6 +16,7 @@ import {
   type ConnectionRecord,
   ConnectionRepository,
 } from './connections/connection.repository.js';
+import { SyncRepository } from './sync/sync.repository.js';
 
 @ApiTags('integrations')
 @Controller('projects/:projectId/integrations')
@@ -23,6 +24,7 @@ export class IntegrationsController {
   constructor(
     private readonly config: AppConfig,
     private readonly connections: ConnectionRepository,
+    private readonly sync: SyncRepository,
   ) {}
 
   /**
@@ -38,19 +40,20 @@ export class IntegrationsController {
   ): Promise<IntegrationListResponse> {
     const demo = this.config.env.DEMO_MODE;
     const lastSyncAt = demoLastSyncAt();
-    const connections = await this.connections.listForProject({
-      organizationId: project.organizationId,
-      projectId: project.id,
-    });
+    const scope = { organizationId: project.organizationId, projectId: project.id };
+    const [connections, syncTimes] = await Promise.all([
+      this.connections.listForProject(scope),
+      this.sync.lastSyncTimes(scope),
+    ]);
     return {
       mode: demo ? 'demo' : 'live',
       items: INTEGRATION_CATALOG.map((definition) => {
-        const live = liveStatus(
-          connections.filter((connection) => connection.provider === definition.provider),
+        const ofProvider = connections.filter(
+          (connection) => connection.provider === definition.provider,
         );
+        const live = liveStatus(ofProvider);
         if (live) {
-          // Synchronization arrives in a later increment; no sync time to report yet.
-          return { ...definition, status: live, lastSyncAt: null };
+          return { ...definition, status: live, lastSyncAt: latestSync(ofProvider, syncTimes) };
         }
         const simulated = demo && DEMO_SIMULATED_PROVIDERS.has(definition.provider);
         return {
@@ -71,4 +74,17 @@ function liveStatus(connections: readonly ConnectionRecord[]): IntegrationStatus
     return 'ERROR';
   }
   return null;
+}
+
+/** Most recent completed synchronization among the provider's connections. */
+function latestSync(
+  connections: readonly ConnectionRecord[],
+  syncTimes: ReadonlyMap<string, Date>,
+): string | null {
+  let latest: Date | null = null;
+  for (const connection of connections) {
+    const time = syncTimes.get(connection.id);
+    if (time && (!latest || time > latest)) latest = time;
+  }
+  return latest?.toISOString() ?? null;
 }

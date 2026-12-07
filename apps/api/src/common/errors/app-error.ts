@@ -41,6 +41,10 @@ export class AppError extends Error {
     return new AppError('FEATURE_UNAVAILABLE', HttpStatus.NOT_FOUND, message);
   }
 
+  static serviceUnavailable(message: string): AppError {
+    return new AppError('SERVICE_UNAVAILABLE', HttpStatus.SERVICE_UNAVAILABLE, message);
+  }
+
   static validation(issues: readonly AppErrorIssue[]): AppError {
     return new AppError(
       'VALIDATION_FAILED',

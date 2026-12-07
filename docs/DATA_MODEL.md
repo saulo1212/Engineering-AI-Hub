@@ -675,6 +675,14 @@ A descoberta de um recurso não representa autorização automática de acesso.
   - `Repository`: `projectId + integrationId + externalId`.
 - **`IntegrationSyncRun.projectId`** é obrigatório: toda sincronização é disparada a partir de um projeto.
 - **Status inicial:** a conexão é criada como `DISCONNECTED` (não verificada) e só passa a `CONNECTED` depois de um teste bem-sucedido.
+- **Sincronização (ADR-0027):**
+  - O índice único parcial `integration_sync_runs_active_key` (`project_id`, `integration_id`, em `status IN ('PENDING','RUNNING')`) permite no máximo uma execução ativa por projeto e integração.
+  - A CHECK `integration_sync_runs_counts_check` impede contadores negativos.
+  - `errorSummary` guarda apenas códigos: o `kind` do `ConnectorError`, `stale`, `enqueue_failed`, `connection_unavailable`, `attempt_timeout` ou `internal`.
+  - `checkpoint`: `{ completedRepositoryIds, changedBranches, firstErrorCode }`, salvo a cada repositório para retomar retries.
+- **`IntegrationResource` de repositórios Git:** `resourceType = git_repository` e `metadata` = `{ owner, name, fullName, description, defaultBranch, visibility, primaryLanguage, archived }`, validado na leitura (`gitRepositoryResourceMetadataSchema`). Uma descoberta completa remove os recursos que deixaram de ser visíveis.
+- **Seleção:** `Repository` só é criado a partir de um recurso descoberto. Remover um repositório da seleção apaga o espelho (`repositories` e, em cascata, `repository_branches`), nunca dados do provedor.
+- **`RepositoryBranch`:** espelha até 100 branches por repositório (HEAD e `isDefault`). Branches ausentes só são removidas quando a listagem está completa.
 
 ---
 

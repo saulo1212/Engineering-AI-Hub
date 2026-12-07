@@ -506,7 +506,7 @@ Testes de integração deverão validar a comunicação entre componentes reais 
 
 ### Infrastructure
 
-A suíte `pnpm test:integration` usa os serviços do Docker Compose, com um banco `_test` dedicado e o Redis DB 15 (ADR-0022), e o Keycloak local para o fluxo OIDC (ADR-0023; o helper recusa qualquer issuer fora de `localhost`). Não executa operações destrutivas: cada teste cria os próprios dados, com identificadores únicos. Pré-requisito: `pnpm infra:up`. No CI, os mesmos serviços rodam como service containers.
+A suíte `pnpm test:integration` usa os serviços do Docker Compose, com um banco `_test` dedicado e o Redis DB 15 (ADR-0022), e o Keycloak local para o fluxo OIDC (ADR-0023; o helper recusa qualquer issuer fora de `localhost`). Não executa operações destrutivas: cada teste cria os próprios dados, com identificadores únicos. Pré-requisito: `pnpm infra:up`. A suíte do worker também usa o PostgreSQL (`_test`) desde o incremento 3 da Fase 02 (ADR-0027) e prepara o banco com o mesmo setup não destrutivo. No CI, os mesmos serviços rodam como service containers.
 
 ### Initial Containers
 
