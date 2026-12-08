@@ -24,3 +24,4 @@ Formato: Title, Status, Context, Decision, Alternatives, Consequences (CLAUDE.md
 | [0025](0025-connector-foundation.md) | Fundação dos conectores: contrato, credenciais por referência, HTTP seguro, GitHub primeiro | ACCEPTED |
 | [0026](0026-integration-connection-management.md) | Gestão de conexões de integração por projeto e auditoria fail-closed na mesma transação | ACCEPTED |
 | [0027](0027-integration-discovery-and-synchronization.md) | Descoberta, seleção de repositórios e sincronização incremental no worker (fila `integration-sync`) | ACCEPTED |
+| [0028](0028-mcp-foundation.md) | Fundação MCP: gateway governado, registry homologado, somente Streamable HTTP | ACCEPTED |
