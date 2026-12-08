@@ -138,13 +138,19 @@ export class GitHubConnector implements GitRepositoryConnector {
     if (options.since !== undefined && Number.isNaN(Date.parse(options.since))) {
       throw new ConnectorError('invalid_request', 'Invalid "since" timestamp.');
     }
-    const commits = await this.paginate(
-      `${repoPath(repository)}/commits`,
-      { sha: options.ref, path: options.path, since: options.since },
-      githubCommitSchema,
-      options,
-    );
-    return commits.map(toCommitSummary);
+    try {
+      const commits = await this.paginate(
+        `${repoPath(repository)}/commits`,
+        { sha: options.ref, path: options.path, since: options.since },
+        githubCommitSchema,
+        options,
+      );
+      return commits.map(toCommitSummary);
+    } catch (error) {
+      // A repository without commits has no history, not a failure.
+      if (isEmptyRepositoryError(error)) return [];
+      throw error;
+    }
   }
 
   async listTree(
@@ -219,7 +225,12 @@ export class GitHubConnector implements GitRepositoryConnector {
       { sha: ref },
       githubCommitSchema,
       { ...options, maxItems: 1 },
-    );
+    ).catch((error: unknown) => {
+      if (isEmptyRepositoryError(error)) {
+        throw new ConnectorError('not_found', 'Repository has no commits yet.', { status: 409 });
+      }
+      throw error;
+    });
     if (!head) {
       throw new ConnectorError('not_found', 'Reference not found.');
     }
@@ -356,4 +367,9 @@ function toCommitSummary(raw: z.infer<typeof githubCommitSchema>): CommitSummary
     authoredAt: raw.commit.author?.date ?? null,
     url: raw.html_url,
   };
+}
+
+/** GitHub answers 409 ("Git Repository is empty") to commit listings of a repository without commits. */
+function isEmptyRepositoryError(error: unknown): boolean {
+  return error instanceof ConnectorError && error.status === 409;
 }

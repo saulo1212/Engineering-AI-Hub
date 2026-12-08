@@ -151,6 +151,17 @@ describe('GitHubConnector', () => {
     expect(commitsUrl?.searchParams.get('path')).toBe('docs/a.md');
   });
 
+  it('treats an empty repository (409) as no history and no tree', async () => {
+    const empty = () => jsonResponse({ message: 'Git Repository is empty.' }, { status: 409 });
+    const fake = createFakeFetch([empty, empty]);
+    const github = connector(fake);
+
+    await expect(github.listCommits(REPO)).resolves.toEqual([]);
+    const error = await failure(github.listDocuments(REPO, 'main'));
+    expect(error.kind).toBe('not_found');
+    expect(error.message).toBe('Repository has no commits yet.');
+  });
+
   it('lists documents from the tree of the resolved commit, applying the content policy', async () => {
     const fake = createFakeFetch([
       () => jsonResponse([commit('head-sha', 'tree-123')]),
