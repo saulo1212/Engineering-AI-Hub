@@ -14,7 +14,7 @@
 | Development Agent | Claude Code |
 | Architecture | Modular Monolith |
 | Repository Strategy | Monorepo |
-| Overall Progress | Phase 01: COMPLETED (140/140) · Phase 02: 45% (24/53 tarefas validadas; 12 implementadas aguardando validação real) |
+| Overall Progress | Phase 01: COMPLETED (140/140) · Phase 02: 87% (46/53 tarefas validadas) |
 
 Este documento representa o estado persistente da implementação do Engineering AI Hub.
 
@@ -90,6 +90,7 @@ Fase 02 — Integration Engine, em andamento desde 2026-12-05. Decisões do resp
 - O incremento 1 (pacote `@eah/connectors` com o conector GitHub) está implementado e testado com a API simulada.
 - O incremento 2 (modelo de dados de integração e repositório, API de gestão de conexões com auditoria fail-closed; ADR-0026) está implementado e validado com testes HTTP e de integração contra PostgreSQL.
 - O incremento 3 (descoberta, seleção de repositórios e sincronização incremental no worker pela fila `integration-sync`; ADR-0027) está implementado e validado com provedor simulado, PostgreSQL e Redis reais. A chamada real ao GitHub continua dependendo de BLK-003.
+- O incremento 5 (fundação MCP: pacote `@eah/mcp-client` com registry homologado, client manager, descoberta com pinagem de schema, autorização determinística, execução limitada, sanitização, auditoria e servidor mock; ADR-0028) está implementado e validado com o servidor mock, inclusive por socket real em loopback. Ainda não há consumidor (agentes a partir da Fase 04) nem servidor MCP corporativo homologado.
 - O incremento 4 (UI de configuração de integrações: criação de conexão por referência de credencial, página de detalhes com teste, credencial, habilitação, seleção de repositórios e execuções de sincronização; componentes Input, Dialog e notificações) está implementado e validado com testes de componente e E2E com a API simulada.
 
 ### Current Blockers
@@ -98,8 +99,7 @@ Nenhum. BLK-002 (object storage) foi adiado para a Fase 03 por decisão do respo
 
 ### Next Action
 
-- Validar o conector contra um repositório GitHub sandbox (P02-049). Exige do responsável um repositório com dados sintéticos e um PAT fine-grained somente leitura.
-- Restante da Fase 02 a decidir com o responsável: MCP (P02-023…034), Azure DevOps (P02-018), GitLab (P02-019), Jira (P02-022) e o fechamento (P02-053).
+- Restante da Fase 02 a decidir com o responsável: Azure DevOps (P02-018), GitLab (P02-019), Jira (P02-022) e o fechamento (P02-053). P02-049 foi validada em 2026-12-07 (BLK-003 resolvido).
 
 ---
 
@@ -108,7 +108,7 @@ Nenhum. BLK-002 (object storage) foi adiado para a Fase 03 por decisão do respo
 | Phase | Description | Status | Progress |
 |---|---|---|---|
 | 01 | Foundation and UI | COMPLETED | 100% (140/140 tarefas aplicáveis validadas; 7 adiadas para as Fases 02–04) |
-| 02 | Integration Engine | IN_PROGRESS | 45% (24/53 tarefas validadas) |
+| 02 | Integration Engine | IN_PROGRESS | 87% (46/53 tarefas validadas) |
 | 03 | Knowledge Engine | NOT_STARTED | 0% |
 | 04 | Project Knowledge Agent | NOT_STARTED | 0% |
 | 05 | Onboarding Agent | NOT_STARTED | 0% |
@@ -373,8 +373,8 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 
 - [x] P02-001 — Define connector interfaces (`packages/connectors/src/connector.ts`; ADR-0025).
 - [x] P02-002 — Implement connector registry (allowlist de hosts, resolução de credencial; 3 testes).
-- [ ] P02-003 — Implement provider adapters — IMPLEMENTED (GitHub; validação real pendente, P02-049).
-- [ ] P02-004 — Implement connection validation — IMPLEMENTED (`validateConnection` e `POST …/connections/:id/test`; validação real pendente, P02-049).
+- [x] P02-003 — Implement provider adapters (GitHub; validado contra o GitHub real em 2026-12-07, P02-049).
+- [x] P02-004 — Implement connection validation (`validateConnection` e `POST …/connections/:id/test`; validado contra o GitHub real em 2026-12-07, P02-049).
 - [ ] P02-005 — Implement connection health checks — IMPLEMENTED (`healthCheck` não lança erro; agendamento pendente).
 - [x] P02-006 — Implement credential references (`EnvCredentialResolver`, `SecretValue`, `integration_credentials` com uma credencial ativa por integração; ADR-0026).
 - [x] P02-007 — Implement timeout policies (10 s por tentativa; cancelamento por AbortSignal).
@@ -388,42 +388,44 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 
 ### 7A.2. Git Integration (Epic 02)
 
-- [ ] P02-012 — GitHub: approved authentication — IMPLEMENTED (token Bearer por requisição; PAT fine-grained somente leitura no sandbox).
-- [ ] P02-013 — GitHub: discover authorized repositories — IMPLEMENTED (descoberta no worker, persistida em `integration_resources`; validação real pendente, P02-049).
-- [ ] P02-014 — GitHub: read branches — IMPLEMENTED.
-- [ ] P02-015 — GitHub: read files — IMPLEMENTED (texto até 1 MB; binários e diretórios recusados).
-- [ ] P02-016 — GitHub: read commit metadata — IMPLEMENTED.
-- [ ] P02-017 — GitHub: incremental synchronization — IMPLEMENTED (metadados e HEAD das branches dos repositórios selecionados, com checkpoint e retries; conteúdo na Fase 03; validação real pendente, P02-049).
+- [x] P02-012 — GitHub: approved authentication (PAT fine-grained somente leitura, sem acesso a repositórios privados; validado contra o GitHub real em 2026-12-07, P02-049).
+- [x] P02-013 — GitHub: discover authorized repositories (descoberta no worker: 19 repositórios, todos públicos; validado contra o GitHub real em 2026-12-07, P02-049).
+- [x] P02-014 — GitHub: read branches (validado contra o GitHub real em 2026-12-07, P02-049; o sandbox tem só `main`).
+- [x] P02-015 — GitHub: read files (`README.md` lido; `.env` recusado pela política antes da chamada; binários e diretórios cobertos por testes; validado contra o GitHub real em 2026-12-07, P02-049).
+- [x] P02-016 — GitHub: read commit metadata (validado contra o GitHub real em 2026-12-07, P02-049).
+- [x] P02-017 — GitHub: incremental synchronization (sandbox selecionado, HEAD de `main` persistido, segunda execução idempotente; validado contra o GitHub real em 2026-12-07, P02-049).
 - [ ] P02-018 — Azure DevOps Repositories adapter — NOT_STARTED (depois do GitHub; exige organização sandbox).
 - [ ] P02-019 — GitLab adapter definition — NOT_STARTED.
-- [ ] P02-049 — Validate the GitHub connector against an authorized sandbox repository — BLOCKED (BLK-003: repositório sandbox e PAT do responsável).
+- [x] P02-049 — Validate the GitHub connector against an authorized sandbox repository (`saulo1212/eah-sandbox`; conector direto e fluxo API → fila → worker → PostgreSQL; evidência na Session 007).
 
 ### 7A.3. Documentation Integration (Epic 03)
 
-- [ ] P02-020 — Repository Markdown as documentation source — IMPLEMENTED (`listDocuments` e `readFile`).
+- [x] P02-020 — Repository Markdown as documentation source (`listDocuments` e `readFile`; validado contra o GitHub real em 2026-12-07, P02-049).
 - [ ] P02-021 — Confluence — DEFERRED (decisão do responsável, 2026-12-05).
 - [ ] P02-022 — Jira — NOT_STARTED (pode ser aprofundado na Fase 06).
 
 ### 7A.4. MCP Foundation (Epic 04)
 
-- [ ] P02-023 — Configure MCP TypeScript SDK — NOT_STARTED.
-- [ ] P02-024 — Implement MCP client abstraction — NOT_STARTED.
-- [ ] P02-025 — Implement approved server registry — NOT_STARTED.
-- [ ] P02-026 — Implement tool discovery — NOT_STARTED.
-- [ ] P02-027 — Implement tool schema validation — NOT_STARTED.
-- [ ] P02-028 — Implement tool allowlists — NOT_STARTED.
-- [ ] P02-029 — Implement execution timeouts — NOT_STARTED.
-- [ ] P02-030 — Implement response size limits — NOT_STARTED.
-- [ ] P02-031 — Implement authorization policies — NOT_STARTED.
-- [ ] P02-032 — Implement tool execution audit — NOT_STARTED.
-- [ ] P02-033 — Implement mock MCP server — NOT_STARTED.
-- [ ] P02-034 — Validate approved MCP transport — NOT_STARTED.
+Pacote `packages/mcp-client` (ADR-0028). Validação com o servidor MCP mock (`src/testing/mock-mcp-server.ts`), por fetch injetado e por socket real em loopback; 80 testes.
+
+- [x] P02-023 — Configure MCP TypeScript SDK (`@modelcontextprotocol/client` 2.4.0 fixado; `@modelcontextprotocol/server` 2.4.0 só em dev).
+- [x] P02-024 — Implement MCP client abstraction (`McpClientManager`: uma sessão por organização/servidor, credencial por `CredentialResolver`, `capabilities: {}`, health check por `ping`; contrato `CorporateToolExecutor` para os agentes).
+- [x] P02-025 — Implement approved server registry (`McpRegistry` a partir de configuração validada com Zod; HTTPS + allowlist de hosts; persistência e UI de aprovação pendentes, TD-019).
+- [x] P02-026 — Implement tool discovery (`McpToolDiscovery`: `APPROVED`, `PENDING_REVIEW`, `SCHEMA_CHANGED`, `INVALID_SCHEMA`, `DISABLED`; máximo de 200 ferramentas e 10 páginas; descrições truncadas e tratadas como não confiáveis).
+- [x] P02-027 — Implement tool schema validation (hash SHA-256 canônico pinado; schemas externos limitados a objeto, 64 KiB, 12 níveis e `$ref` local; entrada validada antes de qualquer chamada; saída validada contra o snapshot aprovado).
+- [x] P02-028 — Implement tool allowlists (somente ferramentas do registry; `listAuthorizedTools` oferece ao agente só o que seria autorizado).
+- [x] P02-029 — Implement execution timeouts (`timeout` e `maxTotalTimeout` por ferramenta, de 100 ms a 60 s; cancelamento por `AbortSignal`; conexão com timeout de 10 s).
+- [x] P02-030 — Implement response size limits (2 MiB por resposta HTTP, JSON ou SSE, com falha imediata; limite por ferramenta de até 1 MiB, com truncamento de texto).
+- [x] P02-031 — Implement authorization policies (`ToolAuthorizationEngine`: organização, aprovação do servidor, agente, permissões RBAC, ambiente, risco e operação; somente `READ`; `HIGH`/aprovação negados com `APPROVAL_UNAVAILABLE`; `CRITICAL` bloqueado).
+- [ ] P02-032 — Implement tool execution audit — IMPLEMENTED (porta `McpAuditSink`, eventos sem argumentos nem saída, início fail-closed; o adapter para `audit_events` fica para o primeiro consumidor, TD-020).
+- [x] P02-033 — Implement mock MCP server (dados sintéticos; autenticação Bearer; segredo plantado, imagem, lentidão, saída grande, erro, ferramenta destrutiva, drift de schema e excesso de ferramentas).
+- [x] P02-034 — Validate approved MCP transport (Streamable HTTP por socket real em loopback com o fetch global; `stdio` e HTTP+SSE legado recusados no schema).
 
 ### 7A.5. Integration Management (Epic 05)
 
 - [x] P02-035 — Persist integration configuration (`POST /projects/:projectId/integrations/connections`).
 - [x] P02-036 — Implement integration configuration interface (catálogo com conexões configuradas, criação de conexão GitHub e página `/integrations/connections/[connectionId]`; inclui P01-071).
-- [ ] P02-037 — Implement connection testing — IMPLEMENTED (`POST …/:id/test`, 30 s, 10/min; testado com conector simulado; chamada real bloqueada por BLK-003).
+- [x] P02-037 — Implement connection testing (`POST …/:id/test`, 30 s, 10/min; validado contra o GitHub real em 2026-12-07, P02-049).
 - [x] P02-038 — Implement resource selection (`PUT …/:id/repositories` a partir dos recursos descobertos, auditado fail-closed; a UI fica para P02-036).
 - [x] P02-039 — Implement synchronization status (`integration_sync_runs`: `POST …/:id/sync`, `GET …/:id/sync-runs` e `lastSyncAt` no catálogo; worker validado contra PostgreSQL e Redis reais; a UI fica para P02-036).
 - [x] P02-040 — Implement integration error reporting (API: `status` ERROR + `lastErrorCode`; UI: mensagens por tipo de erro do conector, sem texto do provedor).
@@ -462,9 +464,9 @@ Fase iniciada em 2026-12-05, depois da aprovação P01-148. IDs derivados dos é
 | packages/config | Shared configuration | VALIDATED — 15 testes |
 | packages/ai-core | AI abstractions | NOT_STARTED (Fase 04) |
 | packages/agents | Functional agents | NOT_STARTED (Fases 04–08) |
-| packages/connectors | Corporate integrations | IMPLEMENTED — contratos, `HttpClient`, credenciais, política de conteúdo, registro e conector GitHub; 38 testes (API simulada); validação real pendente (P02-049) |
+| packages/connectors | Corporate integrations | VALIDATED — contratos, `HttpClient`, credenciais, política de conteúdo, registro e conector GitHub; 39 testes (API simulada); validado contra o GitHub real (P02-049) |
 | packages/knowledge-engine | RAG and indexing | NOT_STARTED (Fase 03) |
-| packages/mcp-client | MCP integration | NOT_STARTED |
+| packages/mcp-client | MCP integration | IMPLEMENTED — registry, client manager, descoberta, validação de schema, autorização, execução, sanitização, porta de auditoria e servidor mock; 80 testes (mock por fetch e por socket em loopback); sem consumidor até a Fase 04 (ADR-0028) |
 | packages/observability | Telemetry | NOT_STARTED |
 | packages/security | Security controls | NOT_STARTED — controles atuais vivem em `apps/api` |
 
@@ -510,7 +512,7 @@ Nenhuma chamada a LLM existe no código. O chat de demonstração é um roteiro 
 
 | Integration | Authentication | Connection | Synchronization | Production Approved |
 |---|---|---|---|---|
-| GitHub | IMPLEMENTED (referência `env:EAH_SECRET_*`; validação real em BLK-003) | IMPLEMENTED (teste de conexão via API) | IMPLEMENTED (descoberta e incremental no worker, manual; ADR-0027) | No |
+| GitHub | VALIDATED (referência `env:EAH_SECRET_*`; PAT fine-grained somente leitura) | VALIDATED (teste de conexão via API contra o GitHub real) | VALIDATED (descoberta e incremental no worker contra o sandbox; manual; ADR-0027) | No |
 | GitLab | Pending | NOT_STARTED | NOT_STARTED | No |
 | Azure DevOps | Pending | NOT_STARTED | NOT_STARTED | No |
 | Jira | Pending | NOT_STARTED | NOT_STARTED | No |
@@ -521,7 +523,7 @@ Nenhuma chamada a LLM existe no código. O chat de demonstração é um roteiro 
 | Microsoft Teams | Pending | NOT_STARTED | Pending | No |
 | Slack | Pending | NOT_STARTED | Pending | No |
 
-A interface lista 8 provedores do catálogo (`INTEGRATION_CATALOG`). Em modo demonstração alguns aparecem como `SIMULATED`, o que **não** representa conexão. Desde o incremento 2, conexões GitHub configuradas aparecem no catálogo como `CONNECTED` ou `ERROR`, conforme o último teste. Desde o incremento 3, `lastSyncAt` mostra a última sincronização concluída. Nenhuma conexão real foi testada até o fim de BLK-003.
+A interface lista 8 provedores do catálogo (`INTEGRATION_CATALOG`). Em modo demonstração alguns aparecem como `SIMULATED`, o que **não** representa conexão. Desde o incremento 2, conexões GitHub configuradas aparecem no catálogo como `CONNECTED` ou `ERROR`, conforme o último teste. Desde o incremento 3, `lastSyncAt` mostra a última sincronização concluída. Desde 2026-12-07 há uma conexão GitHub real validada contra o repositório sintético `saulo1212/eah-sandbox` (P02-049).
 
 ### Integration Rules
 
@@ -566,24 +568,24 @@ Nenhum componente implementado (Fase 03). Em modo demonstração, `GET /api/v1/p
 
 ## 13. MCP Implementation Status
 
-Nenhum componente implementado.
+Fundação implementada no pacote `@eah/mcp-client` (ADR-0028). Validada contra o servidor MCP mock; nenhum servidor corporativo foi conectado.
 
 | Component | Status |
 |---|---|
-| MCP Registry | NOT_STARTED |
-| MCP Client Manager | NOT_STARTED |
-| Streamable HTTP Transport | NOT_STARTED |
-| Local stdio Transport | NOT_STARTED |
-| Tool Discovery | NOT_STARTED |
-| Tool Registry | NOT_STARTED |
-| Tool Allowlist | NOT_STARTED |
-| Permission Validator | NOT_STARTED |
-| Input Validation | NOT_STARTED |
-| Output Validation | NOT_STARTED |
-| Result Sanitization | NOT_STARTED |
-| Execution Limits | NOT_STARTED |
-| Audit Logging | NOT_STARTED |
-| Human Approval | NOT_STARTED |
+| MCP Registry | VALIDATED — configuração validada (Zod), HTTPS + allowlist; sem persistência (TD-019) |
+| MCP Client Manager | VALIDATED — pool por organização/servidor, credencial por referência, sem capabilities do cliente, health check |
+| Streamable HTTP Transport | VALIDATED — socket real em loopback (P02-034) |
+| Local stdio Transport | NOT_ALLOWED — recusado no schema até necessidade concreta e revisão |
+| Tool Discovery | VALIDATED — classificação contra o registry, auditada |
+| Tool Registry | VALIDATED — nomes internos com namespace, política por ferramenta |
+| Tool Allowlist | VALIDATED |
+| Permission Validator | VALIDATED — `ToolAuthorizationEngine` |
+| Input Validation | VALIDATED — JSON Schema pinado (AJV do SDK) |
+| Output Validation | VALIDATED — `outputSchema` do snapshot aprovado |
+| Result Sanitization | VALIDATED — redação de segredos, descarte de conteúdo não textual, truncamento |
+| Execution Limits | VALIDATED — timeout, cancelamento, tamanho por resposta e por ferramenta |
+| Audit Logging | IMPLEMENTED — porta e eventos; persistência em `audit_events` pendente (TD-020) |
+| Human Approval | NOT_STARTED — escrita e `HIGH` negados até existir |
 
 ---
 
@@ -694,15 +696,15 @@ Nenhum ambiente corporativo deverá ser conectado sem autorização explícita.
 | Secure Session Management | IMPLEMENTED — token opaco de 256 bits, SHA-256 no Redis, rotação no login, revogação, cookie HttpOnly/SameSite=Lax/Secure em produção |
 | Credential Management | NOT_STARTED (Fase 02) |
 | Secret Detection | NOT_STARTED (Fase 03) |
-| Sensitive Data Redaction | PARTIAL — redaction nos logs Pino: cookies, authorization e campos sensíveis na API (`LOG_REDACT_PATHS`); payloads de jobs, senhas e tokens no worker |
+| Sensitive Data Redaction | PARTIAL — redaction nos logs Pino: cookies, authorization e campos sensíveis na API (`LOG_REDACT_PATHS`); payloads de jobs, senhas e tokens no worker; resultados de ferramentas MCP (`redactText`/`redactValue`, por padrão, best-effort) |
 | Prompt Injection Mitigation | NOT_STARTED (Fase 04) |
-| MCP Tool Allowlist | NOT_STARTED |
+| MCP Tool Allowlist | VALIDATED — registry homologado e motor de autorização determinístico (ADR-0028) |
 | Human Approval | NOT_STARTED |
 | Audit Logging | IMPLEMENTED — login, logout e negações; tabela append-only (trigger). Fail-open com o evento completo no log de erro; escritas privilegiadas serão fail-closed (ADR-0024) |
 | Rate Limiting | IMPLEMENTED — 120/min global; 10/min login dev; 20/min OIDC e chat demo. Atrás do proxy, o limite é compartilhado (TD-013); armazenamento em memória (TD-014) |
 | Token Budgets | NOT_STARTED |
 | Cost Budgets | NOT_STARTED |
-| SSRF Protection | NOT_STARTED (Fase 02) |
+| SSRF Protection | IMPLEMENTED — conectores (P02-050) e MCP: requisições confinadas à origem aprovada, sem redirects, allowlist de hosts |
 | Data Retention | NOT_STARTED |
 | Emergency Kill Switch | NOT_STARTED |
 | Security Tests | PARTIAL — testes de 401/403/404, CSRF por Origin, isolamento, headers e CSP (E2E, sem violações), XSS no Markdown, OIDC contra o Keycloak, `pnpm audit`. Revisão: `docs/security/phase-01-security-review.md` |
@@ -800,28 +802,28 @@ Diferenças intencionais em relação à referência: o banner de modo demonstra
 
 | Validation | Command | Result | Last Execution |
 |---|---|---|---|
-| Lint | `pnpm lint` | PASSED (exit 0; 288 arquivos) | 2026-12-05 |
-| Typecheck | `pnpm typecheck` | PASSED (exit 0; 11/11 tasks) | 2026-12-05 |
-| Unit + HTTP Tests | `pnpm test` | PASSED (exit 0; 215/215) | 2026-12-05 |
+| Lint | `pnpm lint` | PASSED (exit 0; 334 arquivos) | 2026-12-07 |
+| Typecheck | `pnpm typecheck` | PASSED (exit 0; 12/12 tasks) | 2026-12-07 |
+| Unit + HTTP Tests | `pnpm test` | PASSED (exit 0; 308/308) | 2026-12-07 |
 | Integration Tests (PostgreSQL/Redis/Keycloak) | `pnpm test:integration` | PASSED (exit 0; 59/59: API 48, worker 11) | 2026-12-05 |
 | E2E Tests | `playwright test` (web, build de produção) | PASSED (16/16; última execução na Session 003, web inalterada desde então) | 2026-12-05 |
-| Build | `pnpm build` | PASSED (exit 0; 7/7 tasks) | 2026-12-05 |
-| Dependency Audit | `pnpm audit` | PASSED — "No known vulnerabilities found" (após override do minimatch, ver seção 25) | 2026-12-05 |
+| Build | `pnpm build` | PASSED (exit 0; 8/8 tasks) | 2026-12-07 |
+| Dependency Audit | `pnpm audit --prod` | PASSED — "No known vulnerabilities found" (após override do minimatch, ver seção 25) | 2026-12-07 |
 | Security Review | revisão manual + testes | PASSED com ressalvas (P01-144; `docs/security/phase-01-security-review.md`) | 2026-12-05 |
 
 ### Test Metrics
 
 | Metric | Current Value |
 |---|---|
-| Total Tests | 290 (215 Vitest unitários/HTTP + 59 Vitest integração + 16 Playwright) |
-| Passed Tests | 290 (Vitest executado em 2026-12-05 no incremento 3; Playwright na Session 003) |
+| Total Tests | 386 (307 Vitest unitários/HTTP + 59 Vitest integração + 20 Playwright) |
+| Passed Tests | 386 (unitários/HTTP em 2026-12-07; integração em 2026-12-05; Playwright na Session 005) |
 | Failed Tests | 0 |
 | Skipped Tests | 0 |
 | Unit Test Coverage | Not measured |
 | Integration Test Coverage | Not measured |
 | E2E Scenarios | 8 cenários × 2 projetos (desktop, mobile) |
 
-Distribuição Vitest (unitários/HTTP): `@eah/api` 83 · `@eah/connectors` 38 · `@eah/contracts` 34 · `@eah/worker` 27 · `@eah/web` 18 · `@eah/config` 15.
+Distribuição Vitest (unitários/HTTP), em 2026-12-07: `@eah/api` 83 · `@eah/mcp-client` 80 · `@eah/connectors` 38 · `@eah/contracts` 34 · `@eah/web` 30 · `@eah/worker` 27 · `@eah/config` 15.
 
 ### Validation Evidence
 
@@ -872,6 +874,7 @@ Distribuição Vitest (unitários/HTTP): `@eah/api` 83 · `@eah/connectors` 38 �
 | ADR-0025 | Connector foundation: contracts, credential references, safe HTTP, GitHub first | ACCEPTED |
 | ADR-0026 | Integration connection management and fail-closed audit | ACCEPTED |
 | ADR-0027 | Integration discovery, repository selection and synchronization in the worker | ACCEPTED |
+| ADR-0028 | MCP foundation: governed gateway, approved registry, Streamable HTTP only | ACCEPTED |
 
 Os arquivos dos ADRs ACCEPTED estão em `docs/adr/`. Os PROPOSED serão escritos nas fases correspondentes.
 
@@ -917,6 +920,7 @@ As versões estão fixadas (sem `^`) nos manifests e consolidadas em `docs/adr/0
 | apps/worker | bullmq 6.7.12, ioredis 6.1.1, pino 10.4.0; dev: tsx 4.23.15, vitest 4.1.12 |
 | packages/database | prisma 7.10.1, @prisma/client 7.10.1, @prisma/adapter-pg 7.10.1 |
 | packages/contracts, packages/config | zod 4.6.7 |
+| packages/mcp-client | @modelcontextprotocol/client 2.4.0, zod 4.6.7, `@eah/connectors`, `@eah/contracts`; dev: @modelcontextprotocol/server 2.4.0, vitest 4.1.12 |
 
 ### Dependency Change Log
 
@@ -930,6 +934,8 @@ As versões estão fixadas (sem `^`) nos manifests e consolidadas em `docs/adr/0
 | 2026-12-04 | effect (transitiva de `@prisma/config`) | 3.20.0 → 3.22.6 | Override | GHSA-7589-6fvf-x4pw (ReDoS, high); mesma major |
 | 2026-12-05 | minimatch (transitiva de `@nestjs/cli`) | 11.0.9 → 11.0.10 | Override | GHSA-3924-r96c-gp9w (low; só build); mesma major |
 | 2026-12-05 | `@eah/connectors`, `@eah/database` e zod 4.6.7 (apps/worker) | workspace / 4.6.7 | Added | Sincronização no worker (ADR-0027); zod na mesma versão da API |
+| 2026-12-07 | @modelcontextprotocol/client (packages/mcp-client) | 2.4.0 | Added | SDK MCP oficial, linha 2.x sem servidor HTTP embutido (ADR-0028) |
+| 2026-12-07 | @modelcontextprotocol/server (dev, packages/mcp-client) | 2.4.0 | Added | Servidor MCP mock dos testes (P02-033) |
 | 2026-12-04 | vitest em `packages/database` | — | Removed | Pacote sem testes; dependência não utilizada |
 | 2026-12-04 | @nestjs/observe | — | Not adopted | Telemetria SaaS externa não homologada (ADR-0004) |
 | 2026-12-04 | @scarf/scarf, msgpackr-extract | — | Install scripts denied | Telemetria / binário opcional (`allowBuilds`) |
@@ -973,7 +979,7 @@ Problemas relevantes deverão possuir identificador único.
 | ID | Description | Impact | Required Action | Status |
 |---|---|---|---|---|
 | BLK-001 | Docker não está instalado e não há distribuição WSL no ambiente de desenvolvimento | PostgreSQL, Redis, migration, seed, readiness, fluxo de jobs e testes de integração não validados (P01-086, 088, 090, 091, 096, 107, 108, 110–119, 125, 141) | Instalar Docker Desktop (ou equivalente) e executar `pnpm infra:up`, `pnpm db:deploy`, `pnpm db:seed` | RESOLVED (2026-12-04, Session 002) |
-| BLK-003 | Não há repositório GitHub sandbox nem PAT fine-grained somente leitura para a validação real do conector | P02-049 e as tarefas GitHub IMPLEMENTED (P02-003…016, 020) | Responsável: criar repositório com dados sintéticos, gerar PAT fine-grained somente leitura (Contents e Metadata) e definir `EAH_SECRET_GITHUB_SANDBOX` no `.env` local | OPEN |
+| BLK-003 | Não há repositório GitHub sandbox nem PAT fine-grained somente leitura para a validação real do conector | P02-049 e as tarefas GitHub IMPLEMENTED (P02-003…016, 020) | Responsável: criar repositório com dados sintéticos, gerar PAT fine-grained somente leitura (Contents e Metadata) e definir `EAH_SECRET_GITHUB_SANDBOX` no `.env` local | RESOLVED (2026-12-07) |
 | BLK-002 | A imagem oficial MinIO não está mais disponível no Docker Hub | Object storage local (P01-116) | Decidir entre imagem MinIO de outra fonte, alternativa compatível com S3, ou adiar o object storage para a fase que o exigir | DEFERRED — adiado para a Fase 03 (decisão do responsável, 2026-12-05) |
 
 Não ocultar bloqueios através de implementações simuladas.
@@ -1002,6 +1008,8 @@ Não ocultar bloqueios através de implementações simuladas.
 | TD-016 | Conexões são geridas por rota de projeto; não há administração organizacional nem compartilhamento de uma integração entre projetos | Integrações duplicadas por projeto; sem visão consolidada para `ORGANIZATION_ADMIN` | MEDIUM | Fase 02 (UI) ou Fase 10 | OPEN (ADR-0026) |
 | TD-017 | Sincronização só manual: sem agendamento periódico nem webhooks do GitHub | Dados de repositório desatualizados até a próxima execução manual | MEDIUM | 03 (indexação incremental) ou 10 | OPEN (ADR-0027) — exige validação real (BLK-003), orçamento de rate limit e, para webhooks, URL pública aprovada |
 | TD-018 | Limites fixos de sincronização: 1.000 repositórios na descoberta, 100 branches por repositório | Contas maiores têm descoberta truncada (sem remoção de recursos) e branches parciais | LOW | 03 | OPEN (ADR-0027) — paginação por checkpoint se o piloto exigir |
+| TD-019 | Registry MCP só em configuração: sem persistência, ciclo de vida (`PENDING_APPROVAL` → `APPROVED`) nem UI de revisão | Aprovar servidor ou ferramenta exige mudar configuração e reiniciar | MEDIUM | Antes do primeiro servidor corporativo (Fase 08) | OPEN (ADR-0028) |
+| TD-020 | Auditoria MCP sem adapter para `audit_events` | Eventos só existem enquanto não há consumidor; o adapter é obrigatório antes de qualquer agente usar ferramentas | HIGH | Fase 04 (primeiro consumidor) | OPEN (ADR-0028) |
 
 Todo débito técnico deverá possuir justificativa.
 
@@ -1112,8 +1120,8 @@ Na Session 002: P01-119 validada manualmente; P01-125, P01-111, P01-112 e P01-09
 
 ### Immediate
 
-1. BLK-003: validar o conector, a descoberta e a sincronização contra o repositório GitHub sandbox (P02-049), agora também pela UI.
-2. Definir com o responsável o próximo incremento da Fase 02 (MCP, Azure DevOps, GitLab ou Jira) e o escopo do fechamento (P02-053).
+1. Revisar pela UI a conexão `GitHub sandbox (P02-049)` já criada no projeto `portal-interno` (validação visual opcional).
+2. Definir com o responsável o próximo incremento da Fase 02 (Azure DevOps, GitLab ou Jira) ou o fechamento (P02-053). A fundação MCP está entregue (ADR-0028).
 3. Decidir o provedor de CI (TD-002: GitHub Actions × Azure DevOps).
 4. Validar a entrega de SIGTERM ao worker em Linux (ISSUE-005), junto com o CI.
 
@@ -1607,6 +1615,87 @@ ADR-0025 (ACCEPTED). A documentação oficial do GitHub REST foi consultada para
 
 - **Pendências:** revisão visual das telas novas contra a referência e auditoria WCAG AA (já pendente na seção 21); validação real com o GitHub sandbox (BLK-003).
 - **Observação:** o incremento 3 continua sem commit no branch `feat/phase-02-integration-engine`, junto com este incremento.
+
+---
+
+### Session 006 — Phase 02 Increment 5: MCP Foundation
+
+- **Date:** 2026-12-07
+- **Phase:** 02 — Integration Engine
+- **Scope:** Epic 04, P02-023…034. Incremento escolhido pelo responsável. Sem mudanças na API, no worker, no web ou no banco.
+- **Validadas com testes:** P02-023 a 031, 033 e 034. **Implementada:** P02-032 (falta o adapter de persistência, TD-020).
+- **Decisões:** ADR-0028.
+  - SDK `@modelcontextprotocol/client` 2.4.0, da linha 2.x separada, em vez do `sdk` 1.x monolítico.
+  - Somente Streamable HTTP.
+  - Registry em configuração validada.
+  - Pinagem de schema por hash.
+  - Autorização antes de qualquer I/O.
+  - Somente `READ` até existir o Human Approval Manager.
+  - Auditoria de início fail-closed.
+- **Achado durante os testes:** o SDK não propaga ao chamador o erro de um corpo de resposta que estoura o limite (nem em JSON, nem em SSE); a chamada só terminava no timeout da ferramenta. O fetch protegido agora sinaliza a violação, a sessão é fechada e a chamada falha em menos de 1 s com `RESULT_TOO_LARGE`.
+- **Arquivos:** `packages/mcp-client/` (`package.json`, `tsconfig*.json`, `vitest.config.ts`, `src/{audit,client-manager,contracts,errors,gateway,guarded-fetch,json-schema,registry,result-sanitizer,tool-authorization,tool-discovery,tool-executor,index}.ts`, specs e `src/testing/{mock-mcp-server,fixtures}.ts`), `docs/adr/0028-mcp-foundation.md`, `docs/adr/README.md`, `pnpm-lock.yaml`.
+- **Validação:**
+
+| Command | Result | Details |
+|---|---|---|
+| `pnpm lint` | PASSED | 334 arquivos |
+| `pnpm typecheck` | PASSED | 12/12 tarefas |
+| `pnpm test` | PASSED | 307 testes; mcp-client 80 (novos), demais inalterados |
+| `pnpm build` | PASSED | 8/8; import do `dist` verificado com Node |
+| `pnpm audit --prod` | PASSED | sem vulnerabilidades conhecidas |
+| `pnpm test:integration` / E2E | NOT RUN | sem mudança em API, worker, web ou banco |
+
+- **Pendências:**
+  - TD-019: persistência e UI de aprovação do registry.
+  - TD-020: adapter de auditoria.
+  - Validação contra um servidor MCP corporativo homologado (Fase 08).
+  - Human Approval Manager, antes de qualquer ferramenta de escrita.
+
+---
+
+### Session 007 — P02-049: Real GitHub Validation (BLK-003)
+
+- **Date:** 2026-12-07
+- **Phase:** 02 — Integration Engine
+- **Ambiente:**
+  - Repositório sintético `saulo1212/eah-sandbox`, com `README.md`, um commit e a branch `main`.
+  - PAT fine-grained somente leitura em `EAH_SECRET_GITHUB_SANDBOX`.
+  - API nova na porta 4100 e worker novo.
+  - PostgreSQL e Redis do compose.
+- **Escopo do token:**
+  - Primeira tentativa: o token alcançava 57 repositórios, inclusive privados com código real. A validação foi interrompida antes de qualquer conexão ou sincronização.
+  - Segunda tentativa: o token novo alcança 0 privados e 19 públicos. Tokens fine-grained sempre leem repositórios públicos; o uso é restringido pela seleção.
+  - A primeira tentativa expôs nesta sessão os nomes de arquivos e o tamanho do README de um repositório privado. O conteúdo não foi impresso.
+- **Conector direto:**
+  - validação e health check;
+  - listagem de repositórios;
+  - repositório, branches, commits, árvore, documentos e leitura de `README.md`;
+  - `.env` recusado pela política de conteúdo sem chamada ao provedor;
+  - caminho inexistente e repositório fora do escopo retornam `not_found`.
+- **Fluxo completo (API → fila → worker → PostgreSQL):**
+
+| Passo | Resultado |
+|---|---|
+| Login de desenvolvimento | 204 |
+| Criar conexão | 201 `DISCONNECTED` |
+| Testar conexão | 200 `CONNECTED` (`saulo1212`) |
+| Descoberta | 202, depois `COMPLETED`: 19 processados, 0 falhas, 0 privados |
+| Seleção do sandbox | 200 |
+| Sincronização incremental | `COMPLETED`: 1 processado; HEAD `main` 9f98bc8 persistido |
+| Segunda sincronização incremental | `COMPLETED`, idempotente |
+| Auditoria | `integration.connection.create`, `integration.connection.test`, `integration.repositories.select` e 3× `integration.sync.request` em `audit_events` |
+| Vazamento do token | 0 ocorrências nos logs da API e do worker e no `pg_dump --data-only` |
+
+- **Achado e correção:** o GitHub responde 409 ("Git Repository is empty") ao listar commits de um repositório vazio.
+  - `listCommits` passou a retornar uma lista vazia nesse caso.
+  - `listTree` e `listDocuments` passaram a retornar `not_found` ("Repository has no commits yet").
+  - +1 teste (`packages/connectors/src/github/github-connector.{ts,spec.ts}`).
+  - A sincronização do worker já tratava repositório vazio (lista de branches vazia).
+- **Não coberto pelo conteúdo atual do sandbox:**
+  - Markdown em `docs/`, verificado por testes com API simulada.
+  - Uma segunda branch.
+  - Um `.env` versionado no repositório: a recusa é anterior a qualquer chamada, então não depende do arquivo existir.
+- **Dados criados no banco local:** conexão `GitHub sandbox (P02-049)` e o repositório selecionado no projeto `portal-interno`. Foram mantidos para inspeção pela UI.
 
 ---
 
